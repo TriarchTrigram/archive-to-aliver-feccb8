@@ -69,7 +69,15 @@ type SongDef = {
 /** How one bar sounds: its chords, lead and arpeggio. A song has one voice; a boss duel switches voice with the boss. */
 type Voice = Pick<SongDef, "padWave" | "padCut" | "padAttack" | "leadWave" | "leadVol" | "leadInstrument" | "arp">;
 
-type Song = Omit<SongDef, "pad" | "bass" | "lead"> & { pad: number[][]; bass: number[]; lead: Hit[][]; voices?: Voice[] };
+type Song = Omit<SongDef, "pad" | "bass" | "lead"> & {
+  pad: number[][];
+  bass: number[];
+  lead: Hit[][];
+  /** A boss duel: which voice plays each bar, one at a time. */
+  voices?: Voice[];
+  /** Extra voices that play every bar at once, alongside the song's own — a true ensemble mix. */
+  layers?: Voice[];
+};
 
 const SEMI: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 function midi(name: string): number {
@@ -1166,20 +1174,11 @@ const voiceOf = (s: Song): Voice => ({
   arp: s.arp,
 });
 
-// Four-way mixture: Original, Piano, Guitar, and Violin trade two-bar phrases across the 8-bar theme.
+// Four-way mixture: Original, Piano, Guitar and Violin all play the same theme at once, each on its own instrument.
 const TITLE_MIX: Song = {
   ...SONGS.title,
   drums: 0.45,
-  voices: [
-    voiceOf(SONGS.title),
-    voiceOf(SONGS.title),
-    voiceOf(TITLE_PIANO),
-    voiceOf(TITLE_PIANO),
-    voiceOf(TITLE_GUITAR),
-    voiceOf(TITLE_GUITAR),
-    voiceOf(TITLE_VIOLIN),
-    voiceOf(TITLE_VIOLIN),
-  ],
+  layers: [voiceOf(TITLE_PIANO), voiceOf(TITLE_GUITAR), voiceOf(TITLE_VIOLIN)],
 };
 
 const duelSongs = new Map<string, Song>();
@@ -1363,6 +1362,10 @@ export class ArenaMusic {
     const last = bar === sg.pad.length - 1;
     const chord = sg.pad[bar];
     const v = sg.voices?.[bar] ?? sg;
+    // A layered song (the 4-way title mix) plays every voice at once instead of one at a time, each
+    // scaled down so the ensemble sits at roughly one voice's loudness rather than four stacked.
+    const ensemble = sg.layers ? [sg, ...sg.layers] : null;
+    const leadScale = ensemble ? 1 / ensemble.length : 1;
 
     if (s === 0) for (const n of chord) this.pad(out, t, hz(n), stepDur * STEPS, v);
 
@@ -1373,12 +1376,17 @@ export class ArenaMusic {
       this.bass(out, t, hz(sg.bass[bar] + (b === "o" ? 12 : 0)), Math.min(gap, sg.bassMax) * stepDur * 0.92, sg.bassCut);
     }
 
-    for (const h of sg.lead[bar]) if (h.step === s) this.lead(out, t, hz(h.midi), h.len * stepDur * 0.95, v);
+    const leadVoices = ensemble ?? [v];
+    for (const h of sg.lead[bar]) {
+      if (h.step !== s) continue;
+      for (const voice of leadVoices) this.lead(out, t, hz(h.midi), h.len * stepDur * 0.95, voice, leadScale);
+    }
 
-    if (v.arp && v.arp[s] !== ".") {
-      const i = Number(v.arp[s]);
+    for (const voice of leadVoices) {
+      if (!voice.arp || voice.arp[s] === ".") continue;
+      const i = Number(voice.arp[s]);
       const n = i === 3 ? chord[0] + 12 : chord[i];
-      this.pluck(out, t, hz(n + 12), stepDur * 1.6);
+      this.pluck(out, t, hz(n + 12), stepDur * 1.6, leadScale);
     }
 
     const kick = last ? sg.fill.kick : sg.kick;
@@ -1441,21 +1449,22 @@ export class ArenaMusic {
     lp.connect(g).connect(out);
   }
 
-  private lead(out: AudioNode, t: number, f: number, dur: number, sg: Voice) {
+  private lead(out: AudioNode, t: number, f: number, dur: number, sg: Voice, volScale = 1) {
+    const vol = sg.leadVol * volScale;
     if (sg.leadInstrument === "violin") {
-      this.violin(out, t, f, dur, sg.leadVol);
+      this.violin(out, t, f, dur, vol);
       return;
     }
     if (sg.leadInstrument === "piano") {
-      this.piano(out, t, f, dur, sg.leadVol);
+      this.piano(out, t, f, dur, vol);
       return;
     }
     if (sg.leadInstrument === "guitar") {
-      this.guitar(out, t, f, dur, sg.leadVol);
+      this.guitar(out, t, f, dur, vol);
       return;
     }
     const ctx = this.ctx!;
-    const g = this.envelope(t, sg.leadVol, 0.012, dur, Math.min(0.08, dur * 0.3));
+    const g = this.envelope(t, vol, 0.012, dur, Math.min(0.08, dur * 0.3));
     const lp = this.lowpass(sg.leadWave === "square" ? 2600 : 5000);
     const a = this.osc(sg.leadWave, f, t, dur);
     const b = this.osc(sg.leadWave === "square" ? "sawtooth" : "sine", sg.leadWave === "square" ? f : f * 2, t, dur, 7);
@@ -1612,10 +1621,10 @@ export class ArenaMusic {
     };
   }
 
-  private pluck(out: AudioNode, t: number, f: number, dur: number) {
+  private pluck(out: AudioNode, t: number, f: number, dur: number, scale = 1) {
     const g = this.ctx!.createGain();
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.045, t + 0.005);
+    g.gain.linearRampToValueAtTime(0.045 * scale, t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     this.osc("triangle", f, t, dur).connect(g).connect(out);
   }
