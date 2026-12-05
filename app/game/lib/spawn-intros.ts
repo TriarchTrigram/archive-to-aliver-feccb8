@@ -5151,6 +5151,49 @@ export const BOSS_INTROS: Record<BossDesign, IntroSpec> = {
       ctx.restore();
     },
   },
+  // Astra: the arena goes dark as night for a moment and seven stars come out over the spot. They fall in a ring, one
+  // after another, a silver column of starlight opens between them, and Astra sinks slowly down it, her dark half
+  // first, until her feet touch the floor.
+  astra: {
+    len: BOSS_LEN, hit: 0.62, shake: 12, wave: ["hsl(210 80% 92%)", "hsl(276 72% 68%)"],
+    body: (u, s) => base(u < 0.62 ? "float" : settle(u, "rise", 0.78), {
+      alpha: seg(u, 0.3, 0.46),
+      dy: -(1 - easeOut(seg(u, 0.3, 0.62))) * 220 * s,
+      solid: "hsl(210 80% 95%)", solidA: 1 - seg(u, 0.6, 0.88),
+    }),
+    bursts: [
+      { at: 0.62, n: 36, spd: 480, shape: "star", a: "hsl(210 80% 95%)", b: "hsl(205 100% 84%)", grav: 60, add: true, from: "feet", dir: "out" },
+      { at: 0.64, n: 18, spd: 300, shape: "spark", a: "hsl(276 72% 68%)", b: "hsl(210 80% 95%)", grav: -80, add: true, from: "feet", dir: "up" },
+    ],
+    trickle: { rate: 36, until: 0.6, spd: 60, shape: "dot", a: "hsl(210 80% 95%)", b: "hsl(276 72% 78%)", grav: 180, add: true, from: "sky", dir: "up", spread: 24, life: 0.8 },
+    back: ({ ctx, x, ground, s, u }) => {
+      const open = easeOut(seg(u, 0, 0.22)) * (1 - seg(u, 0.7, 1));
+      if (open <= 0.01) return;
+      ctx.save();
+      // night falls over the arena for a moment
+      ctx.fillStyle = hsla(258, 52, 8, 0.38 * open);
+      ctx.fillRect(x - 900, 0, 1800, ground + 200);
+      ctx.globalCompositeOperation = "lighter";
+      // the silver column of starlight
+      const w = 26 * s * open;
+      const g = ctx.createLinearGradient(0, 0, 0, ground);
+      g.addColorStop(0, hsla(210, 80, 92, 0.05));
+      g.addColorStop(1, hsla(210, 80, 92, 0.42 * open));
+      ctx.fillStyle = g;
+      ctx.fillRect(x - w, 0, w * 2, ground);
+      glow(ctx, x, ground, 110 * s * open, 26 * s * open, hsla(210, 80, 92, 0.55 * open), hsla(210, 80, 92, 0));
+      // seven stars falling in a ring around the column, one after another
+      for (let i = 0; i < 7; i++) {
+        const k = seg(u, 0.04 + i * 0.05, 0.26 + i * 0.05);
+        if (k <= 0) continue;
+        const a = (i / 7) * Math.PI * 2;
+        const sx = x + Math.cos(a) * 70 * s;
+        const sy = lerp(-20 * s, ground - 150 * s + Math.sin(a) * 18 * s, easeIn(Math.min(1, k)));
+        glow(ctx, sx, sy, 10 * s, 10 * s, i % 2 ? hsla(276, 72, 72, 0.9) : hsla(210, 80, 95, 0.9), hsla(210, 80, 92, 0));
+      }
+      ctx.restore();
+    },
+  },
   // Tetrael: a laugh first, from nowhere. Four long feathers drift down onto the spot and stick in the floor around it,
   // then the herald drops straight down between them, wings first, and lands in a storm of loose feathers.
   tetrael: {

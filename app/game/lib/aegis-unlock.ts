@@ -38,6 +38,12 @@ export const recordAegisVictory = aegis.recordVictory;
 export const useAegis = aegis.useUnlocked;
 export const recordDreamweaverVictory = dreamweaver.recordVictory;
 
+/** Astra, Nadir's mother, answers her name in the arena like Aegis and Dreamweaver. */
+export const ASTRA_SAVE_KEY = "npc-arena-astra";
+const astra = godUnlock(ASTRA_SAVE_KEY);
+export const recordAstraVictory = astra.recordVictory;
+export const useAstra = astra.useUnlocked;
+
 /** Deceit Emperor is never summoned by name: the riddles behind the key in the arena sky unlock him. */
 export const DECEIT_SAVE_KEY = "npc-arena-deceit";
 const deceit = godUnlock(DECEIT_SAVE_KEY);
@@ -46,7 +52,7 @@ export const recordDeceitVictory = deceit.recordVictory;
 export const useDeceitEmperor = deceit.useUnlocked;
 export const useDreamweaver = dreamweaver.useUnlocked;
 
-export type ArenaGod = "zenith" | "aegis" | "dreamweaver";
+export type ArenaGod = "zenith" | "aegis" | "dreamweaver" | "astra";
 /** The longest name the arena listens for, so the typed buffer keeps enough letters. */
 export const ARENA_GOD_NAME_MAX = 11;
 
@@ -56,6 +62,7 @@ export function typedArenaGod(buffer: string): ArenaGod | null {
   if (name.endsWith("zenith")) return "zenith";
   if (name.endsWith("aegis")) return "aegis";
   if (name.endsWith("dreamweaver")) return "dreamweaver";
+  if (name.endsWith("astra")) return "astra";
   return null;
 }
 

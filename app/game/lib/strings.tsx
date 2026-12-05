@@ -3,12 +3,13 @@ import stringsData from "~/game/strings.json";
 import { CELESTIAL_STRINGS } from "./celestial-strings";
 import { AEGIS_STRINGS } from "./aegis";
 import { DREAMWEAVER_STRINGS } from "./dreamweaver";
+import { ASTRA_STRINGS } from "./astra";
 import { DECEIT_STRINGS } from "./deceit-emperor";
 import { PRIMARY_STRINGS } from "./primary";
 
 export type StringKey = string;
 
-const STRINGS: Record<string, unknown> = { ...stringsData, ...CELESTIAL_STRINGS, ...AEGIS_STRINGS, ...DREAMWEAVER_STRINGS, ...DECEIT_STRINGS, ...PRIMARY_STRINGS };
+const STRINGS: Record<string, unknown> = { ...stringsData, ...CELESTIAL_STRINGS, ...AEGIS_STRINGS, ...DREAMWEAVER_STRINGS, ...ASTRA_STRINGS, ...DECEIT_STRINGS, ...PRIMARY_STRINGS };
 
 export function useStrings(): Record<string, unknown> {
   return STRINGS;

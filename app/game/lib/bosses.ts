@@ -9,6 +9,7 @@ import { PENTARCH_PHASES } from "./pentarch";
 import { NIHIL_PHASES } from "./nihil";
 import { AEGIS_PHASES } from "./aegis";
 import { DREAMWEAVER_PHASES } from "./dreamweaver";
+import { ASTRA_PHASES } from "./astra";
 import { DECEIT_PHASES } from "./deceit-emperor";
 import { PRIMARY_PHASES } from "./primary";
 import { ZENAEON_PHASES } from "./zenaeon";
@@ -1217,6 +1218,8 @@ export const BOSS_PHASES: Partial<Record<BossDesign, Form[]>> = {
   deceit: DECEIT_PHASES,
   // the Threefold God, called by Magneto, Hydro and Electro or Lux in a Free-for-all (primary.ts)
   primary: PRIMARY_PHASES,
+  // Zenith's consort and Nadir's mother, summoned by typing her name in the arena (astra.ts)
+  astra: ASTRA_PHASES,
 };
 
 /** Whether the next Zenith fight brings its secret fifth phase, ABOVE ALL (see zenith.ts). Set before the fight starts. */

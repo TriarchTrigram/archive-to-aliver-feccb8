@@ -20,6 +20,16 @@ import { ADVANCED_LOOK, drawAdvancedLook, drawAdvancedCharge, drawAdvancedImpact
 import { drawBossLook, drawBossCharge, drawBossImpact, bossArrivalOf } from "./boss-looks";
 import { GOLD, SUMMONER, ZENITH_STANCES, possessed, zenithMovesAt, type ZenithStance } from "./zenith";
 import { setZenithLookStance } from "./zenith-look";
+import { ASTRA_STANCES, ECLIPSE, ICE as ASTRA_ICE, NEBULA as ASTRA_NEBULA, astraMovesAt, type AstraStance } from "./astra";
+import { setAstraLookStance } from "./astra-look";
+
+/** A god who fights in modes: Zenith (Fist, Scepter, Summoner) or Astra (Light, Judgement, Eclipse). */
+type GodStance = ZenithStance | AstraStance;
+const isAstraStance = (st: GodStance): st is AstraStance => st in ASTRA_STANCES;
+const stanceInfo = (st: GodStance) => (isAstraStance(st) ? ASTRA_STANCES[st] : ZENITH_STANCES[st]);
+const stanceMovesAt = (st: GodStance, step: number) => (isAstraStance(st) ? astraMovesAt(st, step) : zenithMovesAt(st, step));
+/** The colour a mode change flashes in: Zenith's gold, Astra's starlight, or violet for her Eclipse. */
+const stanceColor = (st: GodStance) => (st === "eclipse" ? ASTRA_NEBULA : isAstraStance(st) ? ASTRA_ICE : GOLD);
 import stringsData from "../strings.json";
 import { readString } from "./strings";
 import {
@@ -156,6 +166,8 @@ const BOSS_STANCE: Record<BossDesign, Pose> = {
   primeva: { t: -0.03, aF1: 1.3, aF2: 1.75, aB1: 0.5, aB2: 2.3, lF1: 0.18, lF2: -0.02, lB1: -0.18, lB2: -0.02 },
   // Zenith (the secret boss): upright and serene, one hand raised straight up to the sky it came from, the other open at its side
   zenith: { t: -0.06, aF1: 2.75, aF2: 3.0, aB1: -0.45, aB2: -0.6, lF1: 0.14, lF2: 0.0, lB1: -0.14, lB2: 0.0 },
+  // Astra (Zenith's consort): upright like it, but both arms open low and wide, palms out, as if holding the night sky
+  astra: { t: -0.05, aF1: 1.2, aF2: 1.5, aB1: -1.2, aB2: -1.5, lF1: 0.16, lF2: 0.0, lB1: -0.16, lB2: 0.0 },
   // Tetrael (Zenith's herald): leaning forward on its toes, arms flung open low as if bowing mockingly
   tetrael: { t: 0.2, aF1: 1.1, aF2: 0.6, aB1: -0.9, aB2: -0.4, lF1: 0.3, lF2: -0.1, lB1: -0.3, lB2: -0.2 },
   // Carnael (Legacy, chapter 5): hunched low over the scythe like the Hollow King, but coiled forward to spring
@@ -239,6 +251,7 @@ const BOSS_IDLE: Record<BossDesign, Idle> = {
   primeva: { hz: 6.9, t: 0.03, aF: 0.06, aB: 0.04, l: 0.015, heart: true },
   // Zenith hangs in the air as if weightless, rising and settling slowly
   zenith: { hz: 0.9, t: 0.015, aF: 0.03, aB: 0.06, l: 0.02, alt: true },
+  astra: { hz: 0.7, t: 0.015, aF: 0.05, aB: 0.05, l: 0.02, alt: true },
   // Tetrael shakes with a laugh it never quite stops
   tetrael: { hz: 5.2, t: 0.04, aF: 0.08, aB: 0.08, l: 0.02, jitter: true },
   // Carnael breathes hard and fast, a predator about to move
@@ -737,8 +750,10 @@ export type Fighter = {
   jugg: boolean; hoverY: number;
   // Form (Rage, Awakened, Mastery, Mystic, Perfected Flame): on for the rest of the fight once it fires; rageT times Aero's gusts
   form: Form | null; rageT: number;
-  /** Zenith only: the mode it is fighting in (Fist or Scepter) and seconds until it weighs changing it. */
-  stance?: ZenithStance; stanceT?: number;
+  /** Zenith and Astra only: the mode they are fighting in and seconds until they weigh changing it. */
+  stance?: GodStance; stanceT?: number;
+  /** Astra only: seconds left of the shield the dark gives her as Eclipse Mode takes hold. */
+  eclipseT?: number;
   /** Zenith only: seconds until Summoner Mode may call again. */
   summonT?: number;
   /** A boss Zenith called back possessed: the key of the Zenith it fights for. It falls with it and never wins a fight. */
@@ -897,9 +912,10 @@ export function newGame(ids: (Power | FighterDef)[], preview = false, teams?: nu
     const isJugg = i === jugg;
     const base = typeof id === "string" ? DEF_BY_ID[id] : id;
     const def0 = isJugg ? juggernautOf(base) : base;
-    // Zenith decides which of its two modes to open the fight in
-    const stance: ZenithStance | undefined = def0.boss === "zenith" ? pick<ZenithStance>(["fist", "scepter"]) : undefined;
-    const def = stance ? { ...def0, moves: zenithMovesAt(stance, 1) } : def0;
+    // Zenith and Astra each decide which of their two modes to open the fight in
+    const stance: GodStance | undefined =
+      def0.boss === "zenith" ? pick<ZenithStance>(["fist", "scepter"]) : def0.boss === "astra" ? pick<AstraStance>(["light", "judgement"]) : undefined;
+    const def = stance ? { ...def0, moves: stanceMovesAt(stance, 1) } : def0;
     const slot = slotOf.get(i) ?? i;
     const x = n === 2 ? (slot === 0 ? 270 : W - 270) : 70 + ((W - 140) * (slot + 0.5)) / n;
     // a hybrid stands a little taller than a pure-blooded fighter; the young new-generation fighters a little shorter
@@ -1381,7 +1397,7 @@ function landHit(g: Game, a: Fighter, o: Fighter, move: Move, power: Power, dir:
   const blocked = guard === "block";
   const chainBefore = a.chainT > 0 ? a.chain : 0;
   const countering = a.counterT > 0;
-  let dmg = move.dmg * mult * (a.jugg ? JUGG_DMG : 1) * (rg?.dmg ?? 1) * (og?.guard ?? 1) * (warded(g, o) ? SUMMONER.ward : 1) * comboBonus(chainBefore) * (countering ? COUNTER_BONUS : 1);
+  let dmg = move.dmg * mult * (a.jugg ? JUGG_DMG : 1) * (rg?.dmg ?? 1) * (og?.guard ?? 1) * (warded(g, o) ? (o.stance === "eclipse" ? ECLIPSE.ward : SUMMONER.ward) : 1) * comboBonus(chainBefore) * (countering ? COUNTER_BONUS : 1);
   const crit = move.crit != null && Math.random() < move.crit;
   if (crit) dmg *= 1.8;
   if (blocked) dmg *= GUARD_DAMAGE;
@@ -2139,9 +2155,9 @@ function startForm(g: Game, f: Fighter, fm: Form) {
   if (fm.replace) f.def = { ...f.def, moves: fm.moves };
   else if (fresh.length) f.def = { ...f.def, moves: [...f.def.moves, ...fresh] };
   for (const m of fresh) f.cds[m.id] = 0.4;
-  // Zenith breaks into each new phase in its other mode, and three more of that mode's moves wake
-  if (f.stance === "summoner") applyStance(f, "summoner");
-  else if (f.stance) switchStance(g, f, f.stance === "fist" ? "scepter" : "fist", rand(7, 10));
+  // Zenith and Astra break into each new phase in their other mode, and three more of that mode's moves wake
+  if (f.stance === "summoner" || f.stance === "eclipse") applyStance(f, f.stance);
+  else if (f.stance) switchStance(g, f, otherStance(f.stance), rand(7, 10));
   f.act = null;
   f.dashT = 0;
   f.kneelT = 0;
@@ -2163,25 +2179,26 @@ function startForm(g: Game, f: Fighter, fm: Form) {
 const hudName = (f: Fighter, preview = false) => {
   const name = f.form?.kind === "phase" && f.alive ? `${f.def.name}  PHASE ${f.form.step}` : f.def.name;
   if (f.master != null) return `${name}  POSSESSED`;
-  return f.stance && f.alive && !preview ? `${name}  ${ZENITH_STANCES[f.stance].tag}` : name;
+  return f.stance && f.alive && !preview ? `${name}  ${stanceInfo(f.stance).tag}` : name;
 };
 
 /** Zenith's moves for a mode at the phase it has reached; a move it has not used yet starts nearly ready. */
-function applyStance(f: Fighter, st: ZenithStance) {
+function applyStance(f: Fighter, st: GodStance) {
   f.stance = st;
-  const moves = zenithMovesAt(st, f.form?.step ?? 1);
+  const moves = stanceMovesAt(st, f.form?.step ?? 1);
   f.def = { ...f.def, moves };
   for (const m of moves) if (f.cds[m.id] === undefined) f.cds[m.id] = 0.5;
 }
 
 /** Zenith changes mode in front of everyone: a flash, a ring of gold light, the new mode's name, and it holds it for `hold` seconds. */
-function switchStance(g: Game, f: Fighter, st: ZenithStance, hold: number) {
+function switchStance(g: Game, f: Fighter, st: GodStance, hold: number) {
   applyStance(f, st);
   f.stanceT = hold;
   f.flash = Math.max(f.flash, 0.5);
   const c = center(f);
-  emit(g, f.def.id, c.x, c.y, 26, 360 * f.scale, { color: GOLD, add: true, grav: -60 });
-  pop(g, c.x, c.y - 110 * f.scale, ZENITH_STANCES[st].name.toUpperCase(), GOLD, 24, 1.5);
+  const col = stanceColor(st);
+  emit(g, f.def.id, c.x, c.y, 26, 360 * f.scale, { color: col, add: true, grav: -60 });
+  pop(g, c.x, c.y - 110 * f.scale, stanceInfo(st).name.toUpperCase(), col, 24, 1.5);
   sfx(g, { k: "cutin", power: f.def.id });
 }
 
@@ -2192,6 +2209,7 @@ function switchStance(g: Game, f: Fighter, st: ZenithStance, hold: number) {
  */
 function zenithDecide(g: Game, f: Fighter, target: Fighter, dt: number) {
   if (!f.stance) return;
+  if (isAstraStance(f.stance)) return astraDecide(g, f, f.stance, target, dt);
   const adx = Math.abs(target.x - f.x);
   const foes = g.fighters.filter((o) => o.alive && foe(f, o)).length;
   const suits = (st: ZenithStance) => (st === "fist" ? adx < 200 * f.scale && foes <= 1 : adx > 320 || foes >= 3);
@@ -2219,10 +2237,38 @@ function zenithDecide(g: Game, f: Fighter, target: Fighter, dt: number) {
   switchStance(g, f, next, suits(next) ? rand(10, 13) : rand(7, 9));
 }
 
+/** The other of a god's two fighting modes. */
+const otherStance = (st: GodStance): GodStance =>
+  st === "fist" ? "scepter" : st === "scepter" ? "fist" : st === "light" ? "judgement" : st === "judgement" ? "light" : st;
+
+/**
+ * Astra switches between Light Mode and Judgement Mode all through a fight, as Zenith does with its two. Judgement
+ * suits one fighter in her face; Light suits fighters who keep their distance, or a crowd. Low on health the dark half
+ * takes her for good: Eclipse Mode, with a short shield as it takes hold (ECLIPSE in astra.ts).
+ */
+function astraDecide(g: Game, f: Fighter, st: AstraStance, target: Fighter, dt: number) {
+  f.eclipseT = Math.max(0, (f.eclipseT ?? 0) - dt);
+  if (st === "eclipse") return;
+  if (f.hp / f.maxHp <= ECLIPSE.at) {
+    switchStance(g, f, "eclipse", 0);
+    f.eclipseT = ECLIPSE.wardFor;
+    const c = center(f);
+    g.waves.push({ x: f.x, y: c.y, r: 220 * f.scale, life: 0.8, max: 0.8, a: ASTRA_NEBULA, b: "hsl(258 52% 12%)" });
+    return;
+  }
+  const adx = Math.abs(target.x - f.x);
+  const foes = g.fighters.filter((o) => o.alive && foe(f, o)).length;
+  const suits = (s: AstraStance) => (s === "judgement" ? adx < 220 * f.scale && foes <= 1 : adx > 300 || foes >= 3);
+  f.stanceT = (f.stanceT ?? 0) - dt * (suits(st) ? 1 : 2);
+  if (f.stanceT > 0) return;
+  const next: AstraStance = st === "light" ? "judgement" : "light";
+  switchStance(g, f, next, suits(next) ? rand(10, 13) : rand(7, 9));
+}
+
 /** The possessed bosses still fighting for this Zenith. */
 const thrallsOf = (g: Game, f: Fighter) => g.fighters.filter((o) => o.alive && o.master === f.key);
 /** Zenith in Summoner Mode with at least one possessed boss standing: hits on it land at half strength. */
-const warded = (g: Game, f: Fighter) => f.stance === "summoner" && thrallsOf(g, f).length > 0;
+const warded = (g: Game, f: Fighter) => (f.stance === "summoner" && thrallsOf(g, f).length > 0) || (f.stance === "eclipse" && (f.eclipseT ?? 0) > 0);
 
 /** Zenith raises the scepter and calls `n` beaten bosses back, possessed by its light, one on each side of it. */
 function summonThralls(g: Game, f: Fighter, n: number): number {
@@ -4814,7 +4860,10 @@ function drawFighterBody(ctx: CanvasRenderingContext2D, g: Game, f: Fighter, o: 
   }
   // every Story boss wears a second layer round its design (boss-looks.ts)
   // Zenith's look carries the weapon of the mode it is in
-  if (f.stance) setZenithLookStance(f.stance);
+  if (f.stance) {
+    if (isAstraStance(f.stance)) setAstraLookStance(f.stance);
+    else setZenithLookStance(f.stance);
+  }
   if (f.def.boss && !o.solid) drawBossLook(ctx, f.def.boss, "back", bossPts, s, face, bt, f.alive, f.vx);
   if (f.def.boss && !o.solid) drawBossDesign(ctx, f.def.boss, "back", bossPts, s, face, bt, f.alive, f.vx, bossAct, bossPhase);
   // a quest fighter (not a hybrid carrying its power) wears its own design

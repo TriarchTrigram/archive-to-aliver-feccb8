@@ -16,6 +16,8 @@ import { LOOKS_A } from "./boss-looks-a";
 import { LOOKS_B } from "./boss-looks-b";
 import { ZENITH_ALL_MOVES } from "./zenith";
 import { ZENITH_LOOK } from "./zenith-look";
+import { ASTRA_ALL_MOVES } from "./astra";
+import { ASTRA_LOOK } from "./astra-look";
 import { TETRAEL_ALL_MOVES } from "./tetrael";
 import { TETRAEL_LOOK } from "./tetrael-look";
 import { PENTARCH_ALL_MOVES } from "./pentarch";
@@ -29,7 +31,7 @@ import { ZENAEON_ALL_MOVES } from "./zenaeon";
 import { ZENAEON_LOOK } from "./zenaeon-look";
 import type { BossLook, Pt } from "./boss-looks-kit";
 
-const LOOKS: Partial<Record<BossDesign, BossLook>> = { ...LOOKS_A, ...LOOKS_B, zenith: ZENITH_LOOK, tetrael: TETRAEL_LOOK, carnael: CARNAEL_LOOK, zenaeon: ZENAEON_LOOK, vinculum: VINCULUM_LOOK, obolus: OBOLUS_LOOK, campanel: CAMPANEL_LOOK, ignifer: IGNIFER_LOOK, pentarch: PENTARCH_LOOK };
+const LOOKS: Partial<Record<BossDesign, BossLook>> = { ...LOOKS_A, ...LOOKS_B, zenith: ZENITH_LOOK, tetrael: TETRAEL_LOOK, carnael: CARNAEL_LOOK, zenaeon: ZENAEON_LOOK, vinculum: VINCULUM_LOOK, obolus: OBOLUS_LOOK, campanel: CAMPANEL_LOOK, ignifer: IGNIFER_LOOK, pentarch: PENTARCH_LOOK, astra: ASTRA_LOOK };
 
 /** Draw a boss's new look in one layer: "back" goes under its design, "front" over it. */
 export function drawBossLook(ctx: CanvasRenderingContext2D, design: BossDesign, layer: "back" | "front", r: BossRig, s: number, face: number, t: number, alive: boolean, vx: number) {
@@ -75,6 +77,8 @@ function ownerOf(moveId: string) {
     for (const m of ZENAEON_ALL_MOVES) moveOwner.set(m.id, "zenaeon");
     // the Pentarch, the god of five weapons, is a secret boss with no chapter
     for (const m of PENTARCH_ALL_MOVES) moveOwner.set(m.id, "pentarch");
+    // Astra, like Zenith, fights in modes, so every move of all three is hers
+    for (const m of ASTRA_ALL_MOVES) moveOwner.set(m.id, "astra");
   }
   return moveOwner.get(moveId);
 }

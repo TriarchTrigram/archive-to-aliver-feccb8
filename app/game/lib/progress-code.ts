@@ -16,6 +16,7 @@ export const SAVE_KEYS = [
   "npc-arena-pentarch",
   "npc-arena-aegis",
   "npc-arena-dreamweaver",
+  "npc-arena-astra",
   "npc-arena-deceit",
   "npc-arena-primary",
 ] as const;

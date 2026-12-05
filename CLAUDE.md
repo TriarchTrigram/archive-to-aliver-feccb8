@@ -32,7 +32,12 @@ Nobody signs in; there is no `/app` area.
   cutscene), and "Fight as…" linking to `/?fighter=<id>`, which the arena opens as a Duel.
   Quest progress lives in the browser (`app/game/lib/quests.ts`). The top bars show Arena,
   Fighters and Quests; the arena's quest fighters and locked quest cards link to Quests too.
-- Name-summoned gods: typing "aegis" or "dreamweaver" on the arena screen summons that god
+- Astra (`astra.ts`, look in `astra-look.ts`): Zenith's consort and Nadir's mother, same health as Zenith. Silver and
+  star-white with a crown of seven stars; her front half is dark cosmic space (the mirror of Nadir's lit back half).
+  Like Zenith she switches between two 26-move modes, Light and Judgement, through the same engine stance system
+  (`GodStance`, `astraDecide`); at 30% health she enters Eclipse Mode for good (half damage for 10 s). Summoned by
+  typing "astra"; save key `npc-arena-astra`. No theme of her own yet: her summoned fight plays Zenith's.
+- Name-summoned gods: typing "aegis", "dreamweaver" or "astra" on the arena screen summons that god
   (`typedArenaGod` and the shared unlock helper in `app/game/lib/aegis-unlock.ts`, one save key
   per god, listed in the progress code's SAVE_KEYS). A real win adds it to the roster. Each god's
   moves, phases, art and copy live in its own file (`aegis.ts`, `dreamweaver.ts`); add new gods the same way.

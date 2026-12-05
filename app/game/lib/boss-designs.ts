@@ -508,6 +508,8 @@ export function drawBossDesign(
 ) {
   if (design === "aegis") return drawAegis(ctx, layer, p, s, face, t, alive, phase);
   if (design === "dreamweaver") return drawDreamweaver(ctx, layer, p, s, face, t, alive, phase);
+  // Astra is drawn whole by her look (astra-look.ts): crown, cosmic half and the weapon of her mode
+  if (design === "astra") return;
   if (design === "deceit") return drawDeceitEmperor(ctx, layer, p, s, face, t, alive, phase);
   if (design === "primary") return drawPrimary(ctx, layer, p, s, face, t, alive, phase);
   if (design === "vespera" || design === "palimpsest" || design === "thalune" || design === "meridion") return drawCelestial(ctx, design, layer, p, s, face, t, alive);
