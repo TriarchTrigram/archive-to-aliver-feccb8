@@ -2,10 +2,11 @@ import type { JSX } from "react";
 import stringsData from "~/game/strings.json";
 import { CELESTIAL_STRINGS } from "./celestial-strings";
 import { AEGIS_STRINGS } from "./aegis";
+import { DREAMWEAVER_STRINGS } from "./dreamweaver";
 
 export type StringKey = string;
 
-const STRINGS: Record<string, unknown> = { ...stringsData, ...CELESTIAL_STRINGS, ...AEGIS_STRINGS };
+const STRINGS: Record<string, unknown> = { ...stringsData, ...CELESTIAL_STRINGS, ...AEGIS_STRINGS, ...DREAMWEAVER_STRINGS };
 
 export function useStrings(): Record<string, unknown> {
   return STRINGS;

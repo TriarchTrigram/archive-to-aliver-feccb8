@@ -18,7 +18,8 @@ import { cn } from "~/lib/utils";
 import { ADVANCED_IDS, DEF_BY_ID, FIGHTERS, FOURTH_IDS, NEWGEN_IDS, ZENITH_ROSTER_ID, PENTARCH_ROSTER_ID, bossRosterId, defOf, isCustomKey, isFourthGen, isNewGen, type FighterDef, type Power, type RosterId } from "~/game/lib/fighters";
 import { ZENITH } from "~/game/lib/zenith";
 import { AEGIS, AEGIS_ROSTER_ID } from "~/game/lib/aegis";
-import { recordAegisVictory, typedArenaGod, useAegis } from "~/game/lib/aegis-unlock";
+import { DREAMWEAVER, DREAMWEAVER_ROSTER_ID } from "~/game/lib/dreamweaver";
+import { ARENA_GOD_NAME_MAX, recordAegisVictory, recordDreamweaverVictory, typedArenaGod, useAegis, useDreamweaver } from "~/game/lib/aegis-unlock";
 import { useMyFighter } from "~/game/lib/my-fighter";
 import { BOSSES, setZenithSecret, setZenithThralls, type BossId } from "~/game/lib/bosses";
 import { UnlockCutscene } from "~/game/components/quest-scenes";
@@ -177,8 +178,9 @@ function Home() {
   // The Pentarch, the second secret boss: called by laying down its five weapons once all are found around the game.
   // `secretBoss` says which secret boss the fight on screen is.
   const pentarchSave = usePentarch();
-  const [secretBoss, setSecretBoss] = useState<"zenith" | "pentarch" | "aegis">("zenith");
+  const [secretBoss, setSecretBoss] = useState<"zenith" | "pentarch" | "aegis" | "dreamweaver">("zenith");
   const aegisIn = useAegis();
+  const dreamweaverIn = useDreamweaver();
   const [status, setStatus] = useState<Status>("ready");
   const [speed, setSpeed] = useState<number>(1);
   const [snap, setSnap] = useState<Snapshot>({ alive: [], feed: [] });
@@ -218,6 +220,7 @@ function Home() {
     ...(dev || pentarchSave.beaten ? [PENTARCH_ROSTER_ID] : []),
     ...(dev || nihilIn ? [NIHIL_ROSTER_ID] : []),
     ...(dev || aegisIn ? [AEGIS_ROSTER_ID] : []),
+    ...(dev || dreamweaverIn ? [DREAMWEAVER_ROSTER_ID] : []),
   ];
   // unlock cutscenes waiting to play, one after another: a beaten boss, then a new-generation fighter
   type Unlock = { def: FighterDef; eyebrow: StringKey; joined: StringKey };
@@ -418,12 +421,13 @@ function Home() {
   finishRef.current = (g: Game) => {
     statusRef.current = "finished";
     setResult({ name: g.winner, id: g.winnerId, team: g.winnerTeam });
-    if (secret && secretBoss === "aegis") {
+    if (secret && (secretBoss === "aegis" || secretBoss === "dreamweaver")) {
       if (!dev) recordFight({ kos: g.fighters.filter((f) => !f.alive && f.master == null).length, forms: g.fighters.filter((f) => f.form && f.form.kind !== "phase").length, boss: false });
       const won = g.winnerTeam === 0;
-      const first = recordAegisVictory(g.winnerTeam, dev);
+      const dw = secretBoss === "dreamweaver";
+      const first = (dw ? recordDreamweaverVictory : recordAegisVictory)(g.winnerTeam, dev);
       setSecretOutcome(!won ? "lost" : first ? "freed" : "won");
-      if (first) window.setTimeout(() => setUnlocks((q) => [...q, { def: AEGIS, eyebrow: "arena.aegis.eyebrow", joined: "arena.bosses.unlockJoined" }]), 1600);
+      if (first) window.setTimeout(() => setUnlocks((q) => [...q, { def: dw ? DREAMWEAVER : AEGIS, eyebrow: dw ? "arena.dreamweaver.eyebrow" : "arena.aegis.eyebrow", joined: "arena.bosses.unlockJoined" }]), 1600);
       setStatus("finished");
       return;
     }
@@ -782,8 +786,8 @@ function Home() {
     begin(newGame([...defsOf(challengers), PENTARCH], false, [...challengers.map(() => 0), 1]));
   };
   const summonRef = useRef(summonZenith);
-  /** Aegis answers its own name, with the same challengers and waiting-arena restrictions as Zenith. */
-  const summonAegis = () => {
+  /** Aegis and Dreamweaver answer their own names, with the same challengers and waiting-arena restrictions as Zenith. */
+  const summonAegis = (god: "aegis" | "dreamweaver" = "aegis") => {
     if (screen !== "arena" || storyish || scene || statusRef.current === "running" || statusRef.current === "paused") return;
     const pool = picked.filter((id) => !defOf(id).boss);
     const challengers = (pool.length ? pool : ALL).slice(0, 3);
@@ -793,9 +797,9 @@ function Home() {
     setFallout(null);
     setSecretOutcome(null);
     setZenithSecret(false);
-    setSecretBoss("aegis");
+    setSecretBoss(god);
     setSecret(true);
-    begin(newGame([...defsOf(challengers), AEGIS], false, [...challengers.map(() => 0), 1]));
+    begin(newGame([...defsOf(challengers), god === "dreamweaver" ? DREAMWEAVER : AEGIS], false, [...challengers.map(() => 0), 1]));
   };
   const summonAegisRef = useRef(summonAegis);
   summonAegisRef.current = summonAegis;
@@ -818,11 +822,11 @@ function Home() {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
       if (e.key.length !== 1) return;
-      typed = (typed + e.key.toLowerCase()).slice(-6);
+      typed = (typed + e.key.toLowerCase()).slice(-ARENA_GOD_NAME_MAX);
       const god = typedArenaGod(typed);
       if (god) {
         typed = "";
-        if (god === "aegis") summonAegisRef.current();
+        if (god === "aegis" || god === "dreamweaver") summonAegisRef.current(god);
         else summonRef.current();
       }
     };
@@ -1009,9 +1013,9 @@ function Home() {
                     <div className="rounded-2xl border-4 border-foreground bg-card px-8 py-6 text-center">
                       {secret ? (
                         <div className="flex flex-col items-center gap-4" data-secret-result>
-                          <Text id={secretBoss === "aegis" ? "arena.aegis.eyebrow" : secretBoss === "pentarch" ? "pentarch.eyebrow" : "arena.secret.eyebrow"} as="p" className="text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground" />
+                          <Text id={secretBoss === "dreamweaver" ? "arena.dreamweaver.eyebrow" : secretBoss === "aegis" ? "arena.aegis.eyebrow" : secretBoss === "pentarch" ? "pentarch.eyebrow" : "arena.secret.eyebrow"} as="p" className="text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground" />
                           <Text
-                            id={secretBoss === "aegis" ? (secretOutcome === "freed" ? "arena.aegis.freed" : secretOutcome === "won" ? "arena.aegis.won" : "arena.aegis.lost") : secretBoss === "pentarch" ? (secretOutcome === "freed" ? "pentarch.won" : secretOutcome === "won" ? "pentarch.wonAgain" : "pentarch.lost") : secretOutcome === "freed" ? "arena.secret.freed" : secretOutcome === "ascended" ? "arena.secret.ascended" : secretOutcome === "won" ? "arena.secret.won" : "arena.secret.lost"}
+                            id={secretBoss === "dreamweaver" ? (secretOutcome === "freed" ? "arena.dreamweaver.freed" : secretOutcome === "won" ? "arena.dreamweaver.won" : "arena.dreamweaver.lost") : secretBoss === "aegis" ? (secretOutcome === "freed" ? "arena.aegis.freed" : secretOutcome === "won" ? "arena.aegis.won" : "arena.aegis.lost") : secretBoss === "pentarch" ? (secretOutcome === "freed" ? "pentarch.won" : secretOutcome === "won" ? "pentarch.wonAgain" : "pentarch.lost") : secretOutcome === "freed" ? "arena.secret.freed" : secretOutcome === "ascended" ? "arena.secret.ascended" : secretOutcome === "won" ? "arena.secret.won" : "arena.secret.lost"}
                             as="p"
                             className="max-w-prose text-balance font-display text-2xl text-foreground"
                           />

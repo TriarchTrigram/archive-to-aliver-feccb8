@@ -15,6 +15,7 @@ export const SAVE_KEYS = [
   "npc-arena-rehab",
   "npc-arena-pentarch",
   "npc-arena-aegis",
+  "npc-arena-dreamweaver",
 ] as const;
 
 export type SaveKey = (typeof SAVE_KEYS)[number];

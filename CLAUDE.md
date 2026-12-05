@@ -32,6 +32,10 @@ Nobody signs in; there is no `/app` area.
   cutscene), and "Fight as…" linking to `/?fighter=<id>`, which the arena opens as a Duel.
   Quest progress lives in the browser (`app/game/lib/quests.ts`). The top bars show Arena,
   Fighters and Quests; the arena's quest fighters and locked quest cards link to Quests too.
+- Name-summoned gods: typing "aegis" or "dreamweaver" on the arena screen summons that god
+  (`typedArenaGod` and the shared unlock helper in `app/game/lib/aegis-unlock.ts`, one save key
+  per god, listed in the progress code's SAVE_KEYS). A real win adds it to the roster. Each god's
+  moves, phases, art and copy live in its own file (`aegis.ts`, `dreamweaver.ts`); add new gods the same way.
 - Still to move: the Hang out page. Its top-bar link returns when that page does.
 - Rule from the original: append story chapters, never reorder them; saves index by chapter position.
 Everything below this section is Stencil's platform documentation.

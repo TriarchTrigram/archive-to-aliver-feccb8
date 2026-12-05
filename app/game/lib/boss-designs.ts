@@ -2,6 +2,7 @@
 // The engine calls this twice per boss per frame: once behind the limbs ("back") and once in front ("front").
 import { drawCelestial } from "./celestial-designs";
 import { drawAegis } from "./aegis";
+import { drawDreamweaver } from "./dreamweaver";
 import type { BossDesign } from "./fighters";
 import { NIHIL_INK, NIHIL_LIGHT } from "./nihil";
 
@@ -504,6 +505,7 @@ export function drawBossDesign(
   s: number, face: number, t: number, alive: boolean, vx: number, act?: BossAct, phase = 1,
 ) {
   if (design === "aegis") return drawAegis(ctx, layer, p, s, face, t, alive, phase);
+  if (design === "dreamweaver") return drawDreamweaver(ctx, layer, p, s, face, t, alive, phase);
   if (design === "vespera" || design === "palimpsest" || design === "thalune" || design === "meridion") return drawCelestial(ctx, design, layer, p, s, face, t, alive);
   // Zenith and Aeon fused wear Aeon's body of white fire; zenaeon-look.ts dresses it in Zenith's crown and gauntlets
   if (design === "zenaeon") return drawBossDesign(ctx, "aeon", layer, p, s, face, t, alive, vx, act, phase);

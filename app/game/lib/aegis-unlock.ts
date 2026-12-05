@@ -1,36 +1,51 @@
 import { useSyncExternalStore } from "react";
 
-export const AEGIS_SAVE_KEY = "npc-arena-aegis";
-const EVENT = "npc-arena-aegis-change";
-
-export function aegisUnlocked(): boolean {
-  try { return localStorage.getItem(AEGIS_SAVE_KEY) === "1"; } catch { return false; }
-}
-
-/** Only a real victory against the summoned god earns a permanent roster slot. */
-export function recordAegisVictory(winnerTeam: number | null, dev: boolean): boolean {
-  if (winnerTeam !== 0 || dev) return false;
-  const first = !aegisUnlocked();
-  try { localStorage.setItem(AEGIS_SAVE_KEY, "1"); } catch { /* Storage may be blocked. */ }
-  window.dispatchEvent(new Event(EVENT));
-  return first;
-}
-
-function subscribe(listener: () => void) {
-  window.addEventListener(EVENT, listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    window.removeEventListener(EVENT, listener);
-    window.removeEventListener("storage", listener);
+/** A god summoned by typing its name in the arena joins the roster once it is beaten for real. One save key per god. */
+function godUnlock(saveKey: string) {
+  const event = `${saveKey}-change`;
+  const unlocked = (): boolean => {
+    try { return localStorage.getItem(saveKey) === "1"; } catch { return false; }
   };
+  /** Only a real victory against the summoned god earns a permanent roster slot. */
+  const recordVictory = (winnerTeam: number | null, dev: boolean): boolean => {
+    if (winnerTeam !== 0 || dev) return false;
+    const first = !unlocked();
+    try { localStorage.setItem(saveKey, "1"); } catch { /* Storage may be blocked. */ }
+    window.dispatchEvent(new Event(event));
+    return first;
+  };
+  const subscribe = (listener: () => void) => {
+    window.addEventListener(event, listener);
+    window.addEventListener("storage", listener);
+    return () => {
+      window.removeEventListener(event, listener);
+      window.removeEventListener("storage", listener);
+    };
+  };
+  const useUnlocked = () => useSyncExternalStore(subscribe, unlocked, () => false);
+  return { unlocked, recordVictory, useUnlocked };
 }
 
-export const useAegis = () => useSyncExternalStore(subscribe, aegisUnlocked, () => false);
+export const AEGIS_SAVE_KEY = "npc-arena-aegis";
+export const DREAMWEAVER_SAVE_KEY = "npc-arena-dreamweaver";
+const aegis = godUnlock(AEGIS_SAVE_KEY);
+const dreamweaver = godUnlock(DREAMWEAVER_SAVE_KEY);
 
-/** The two typed names share the same arena-only secret listener. */
-export function typedArenaGod(buffer: string): "zenith" | "aegis" | null {
+export const aegisUnlocked = aegis.unlocked;
+export const recordAegisVictory = aegis.recordVictory;
+export const useAegis = aegis.useUnlocked;
+export const recordDreamweaverVictory = dreamweaver.recordVictory;
+export const useDreamweaver = dreamweaver.useUnlocked;
+
+export type ArenaGod = "zenith" | "aegis" | "dreamweaver";
+/** The longest name the arena listens for, so the typed buffer keeps enough letters. */
+export const ARENA_GOD_NAME_MAX = 11;
+
+/** The typed names share the same arena-only secret listener. */
+export function typedArenaGod(buffer: string): ArenaGod | null {
   const name = buffer.toLowerCase();
   if (name.endsWith("zenith")) return "zenith";
   if (name.endsWith("aegis")) return "aegis";
+  if (name.endsWith("dreamweaver")) return "dreamweaver";
   return null;
 }
