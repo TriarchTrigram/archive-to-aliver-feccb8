@@ -25,7 +25,11 @@ Nobody signs in; there is no `/app` area.
 - Developer mode code is checked in `/api/dev-mode`; the unlock-everything code is the
   DEV_UNLOCK_ALL_CODE secret.
 - "Make your own power" in Free World calls `/api/own-power` (Stencil AI, Claude Haiku).
-- Still to move: the Fighters (roster), Quests and Hang out pages; their nav links are out until then.
+- Fighters (`/roster`, `app/routes/roster.tsx`): forms overview, role filter, every fighter,
+  quest/new-gen/fourth-gen/boss cards (locked until earned) and hybrids with the Fusion sheet.
+  The character creator lives in Free World, as in the original. The top bars show Arena and Fighters.
+- Still to move: the Quests and Hang out pages. Their top-bar links, and the "go to quests"
+  button on locked quest fighters, return when those pages do.
 - Rule from the original: append story chapters, never reorder them; saves index by chapter position.
 Everything below this section is Stencil's platform documentation.
 

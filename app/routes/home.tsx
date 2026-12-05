@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Text, readString, useString, useStrings, type StringKey } from "~/game/lib/strings";
 import { Button } from "~/components/ui/button";
 import {
@@ -904,6 +904,8 @@ function Home() {
         ) : (
           <Text id="common.appName" className="mr-auto font-display text-lg" />
         )}
+        <Button asChild variant="secondary" size="sm"><Link to="/"><Text id="common.arena" /></Link></Button>
+        <Button asChild variant="ghost" size="sm"><Link to="/roster"><Text id="common.fighters" /></Link></Button>
         <ProgressCodeSheet />
         <DevModeSheet />
       </nav>
