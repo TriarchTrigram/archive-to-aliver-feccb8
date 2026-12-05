@@ -9,8 +9,10 @@ import { stencilFormGuardRoutes } from "./.stencil/react-router/form-guard/route
 
 export default [
   index("routes/home.tsx"),
-  // The signed-in shell. An app nobody signs into drops this line and deletes the file.
-  route("app", "routes/app.tsx"),
+
+  route("api/progress-code", "routes/api.progress-code.tsx"),
+  route("api/dev-mode", "routes/api.dev-mode.tsx"),
+  route("api/own-power", "routes/api.own-power.tsx"),
   // Trusted route the platform calls to run recurring actions (bearer-gated).
   // Keep it registered at this path.
   route("api/internal/scheduled", "routes/api.internal.scheduled.tsx"),

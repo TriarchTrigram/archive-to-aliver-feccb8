@@ -3,5 +3,43 @@ import type { AccessRules } from "~stencil/data/types";
 
 export const accessRules: AccessRules = {
   "version": 1,
-  "tables": {}
+  "tables": {
+    "progress_saves": {
+      "slug": "progress_saves",
+      "columns": {
+        "id": "text",
+        "code_hash": "text",
+        "save": "json",
+        "created_at": "text",
+        "updated_at": "text"
+      },
+      "refs": {},
+      "access": {
+        "read": [
+          {
+            "kind": "nobody"
+          }
+        ],
+        "create": [
+          {
+            "kind": "nobody"
+          }
+        ],
+        "update": [
+          {
+            "kind": "nobody"
+          }
+        ],
+        "delete": [
+          {
+            "kind": "nobody"
+          }
+        ],
+        "hidden": [
+          "code_hash",
+          "save"
+        ]
+      }
+    }
+  }
 };

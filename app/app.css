@@ -68,6 +68,7 @@
   --color-primary-tint: var(--primary-tint);
 
   /* ── highlight: the second brand colour, a fill only ──────────── */
+  --color-cinema: var(--cinema);
   --color-highlight: var(--highlight, var(--primary));
   --color-highlight-foreground: var(--highlight-foreground, var(--primary-foreground));
 

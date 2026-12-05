@@ -10,16 +10,23 @@ happens, and anything chained after it still runs.
 
 ## About this app
 
-Not written yet. On this app's first build, replace this paragraph with the app's
-purpose, its main flows, and the mechanism it chose for each big job — how it
-renders, exports, sends, syncs — one plain-English line each. Ten to twenty lines,
-no code: the app builder reads this section too. Write it with your file-editing tool,
-in its own step before the build, never through a shell command. Fixed after a build has
-deployed, it is saved and goes out with the next build — never build for it alone. Keep it
-current — a turn that introduces, replaces or removes a mechanism updates this section in the
-same turn. It is a summary of the app as it is now, not a log of what each turn changed:
-rewrite it when it grows. Anything past about 16,000 characters is moved to `APP-HISTORY.md` before
-the next turn; read that file only when a task needs what an earlier turn did.
+NPC Arena: a browser game, moved over from Lovable, where stick figures with elemental
+powers fight. Players battle through the gods' stories and win new fighters to play.
+Nobody signs in; there is no `/app` area.
+
+- The arena (`/`, `app/routes/home.tsx`) is the whole main workflow: title screen, Story,
+  Legacy and Celestial chapters, Duel, Free-for-all, Teams, Tournaments, Juggernaut, and Free World.
+- The game code is ported as-is under `app/game/` (engine, fighters, bosses, art drawn on a
+  canvas, music and sound made in the browser). Change it in place; never rewrite it.
+- The game's copy lives in `app/game/strings.json` plus TS string modules, read by the game's
+  own `Text` in `app/game/lib/strings.tsx` (kept from the original, not the platform's strings).
+- Progress is saved in the browser (localStorage). A progress code copies it to the
+  `progress_saves` table (hashed code) through `/api/progress-code`.
+- Developer mode code is checked in `/api/dev-mode`; the unlock-everything code is the
+  DEV_UNLOCK_ALL_CODE secret.
+- "Make your own power" in Free World calls `/api/own-power` (Stencil AI, Claude Haiku).
+- Still to move: the Fighters (roster), Quests and Hang out pages; their nav links are out until then.
+- Rule from the original: append story chapters, never reorder them; saves index by chapter position.
 Everything below this section is Stencil's platform documentation.
 
 ## Platform-managed — don't touch
