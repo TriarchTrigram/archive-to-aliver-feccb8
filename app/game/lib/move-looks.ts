@@ -485,15 +485,9 @@ const QUEST_LOOKS: Record<string, Look> = {
   // Nova, Mystic Mode (STARBORN)
   "falling-stars": F("meteor-drop", "hsl(300 70% 56%)", "hsl(48 100% 84%)", "star", true, 200, "starburst"),
   "starburst-rise": F("flame-pillar", "hsl(48 100% 80%)", "hsl(322 100% 82%)", "star", true, -200, "flare"),
-  // Volta (new generation)
-  "plasma-jab": F("shock-knuckle", "hsl(322 85% 62%)", "hsl(190 100% 80%)", "spark", true, 0, "fork"),
-  "flare-kick": F("gale-kick", "hsl(322 80% 60%)", "hsl(190 100% 78%)", "spark", true, -60, "flare"),
-  "plasma-bolt": F("fireball", "hsl(318 90% 60%)", "hsl(190 100% 82%)", "spark", true, -80, "flare"),
-  "arc-chain": F("ball-lightning", "hsl(190 100% 66%)", "hsl(322 100% 84%)", "bolt", true, 0, "fork"),
-  "star-dive": F("mach-rush", "hsl(322 85% 58%)", "hsl(190 100% 80%)", "spark", true, -40, "starburst"),
+  // Volta (new generation): her own signature effects are designLook calls near the end of this file.
+  // nova-burst keeps a plain entry here too, since two Story finales (the-last-strike, first-heartbeat below) borrow its cast point.
   "nova-burst": F("rift-burst", "hsl(322 90% 62%)", "hsl(48 100% 84%)", "star", true, 0, "starburst"),
-  "pocket-sun": F("fireball", "hsl(40 100% 62%)", "hsl(322 100% 86%)", "ember", true, -120, "starburst"),
-  "recharge": F("mend", "hsl(190 100% 64%)", "hsl(322 100% 84%)", "spark", true, -120),
   // Volta, Surge Mode (SUPERNOVA)
   "corona-storm": F("sunspot-rain", "hsl(285 60% 14%)", "hsl(0 0% 100%)", "star", true, 100, "starburst"),
   "white-dwarf": F("fireball", "hsl(0 0% 100%)", "hsl(285 100% 72%)", "star", true, -80, "starburst"),
@@ -507,15 +501,7 @@ const QUEST_LOOKS: Record<string, Look> = {
   "ion-cyclone": F("storm-call", "hsl(190 100% 60%)", "hsl(285 100% 82%)", "bolt", true, 0, "fork"),
   "stellar-undertow": F("gravity-pull", "hsl(285 80% 50%)", "hsl(190 100% 78%)", "star", true, 0, "implode"),
   "core-ignition": F("mend", "hsl(0 0% 100%)", "hsl(285 100% 78%)", "star", true, -120),
-  // Briar (new generation)
-  "thorn-jab": F("venom-jab", "hsl(118 50% 42%)", "hsl(330 100% 76%)", "leaf", false, 200, "bite"),
-  "vine-whip": F("water-whip", "hsl(118 50% 40%)", "hsl(90 70% 62%)", "leaf", false, 200, "slash"),
-  "thorn-volley": F("ice-shard-volley", "hsl(100 45% 38%)", "hsl(330 100% 74%)", "leaf", false, 200, "bite"),
-  "seed-bomb": F("thorn-seed", "hsl(30 50% 36%)", "hsl(118 70% 60%)", "leaf", false, 260, "sprout"),
-  "vine-grab": F("magnet-pull", "hsl(118 50% 40%)", "hsl(90 70% 62%)", "leaf", false, 0, "implode"),
-  "snapjaw-bloom": F("bloom-burst", "hsl(330 90% 62%)", "hsl(118 60% 58%)", "petal", false, 120, "bite"),
-  "leaf-step": F("shadow-step", "hsl(118 50% 46%)", "hsl(330 100% 78%)", "leaf", false, 80, "swirl"),
-  "photosynthesis": F("mend", "hsl(100 70% 56%)", "hsl(52 100% 76%)", "leaf", false, -120, "sprout"),
+  // Briar (new generation): her own signature effects are designLook calls near the end of this file
   // Briar, Surge Mode (WILD OVERGROWTH)
   "thorn-forest": F("earth-spike", "hsl(140 30% 10%)", "hsl(350 100% 60%)", "leaf", false, 400, "bite"),
   "strangler-garden": F("miasma-cloud", "hsl(140 30% 8%)", "hsl(350 100% 58%)", "leaf", false, -40, "implode"),
@@ -529,15 +515,7 @@ const QUEST_LOOKS: Record<string, Look> = {
   "toxic-canopy": F("light-lances", "hsl(140 30% 12%)", "hsl(350 100% 60%)", "petal", false, 150, "fizz"),
   "deadfall-pull": F("magnet-pull", "hsl(140 35% 18%)", "hsl(350 100% 62%)", "leaf", false, 0, "implode"),
   "bloodroot-bloom": F("mend", "hsl(350 100% 40%)", "hsl(140 40% 30%)", "leaf", false, -120),
-  // Turbo (new generation)
-  "turbo-jab": F("shock-knuckle", "hsl(218 90% 58%)", "hsl(28 100% 66%)", "star", true, 0, "starburst"),
-  "spin-kick": F("gale-kick", "hsl(218 90% 56%)", "hsl(28 100% 64%)", "spark", true, -40, "swirl"),
-  "chaos-bolt": F("ball-lightning", "hsl(200 100% 62%)", "hsl(0 0% 100%)", "star", true, 0, "starburst"),
-  "chaos-javelin": F("ice-shard-volley", "hsl(210 100% 64%)", "hsl(48 100% 80%)", "star", true, 0, "flare"),
-  "boost-dash": F("mach-rush", "hsl(218 95% 56%)", "hsl(28 100% 64%)", "spark", true, 0, "slash"),
-  "blur-step": F("warp-kick", "hsl(210 100% 62%)", "hsl(0 0% 100%)", "star", true, 0, "swirl"),
-  "chaos-burst": F("rift-burst", "hsl(218 95% 60%)", "hsl(48 100% 82%)", "star", true, 0, "starburst"),
-  "second-wind": F("mend", "hsl(200 100% 66%)", "hsl(28 100% 74%)", "star", true, -120),
+  // Turbo (new generation): his own signature effects are designLook calls near the end of this file
   // Turbo, Super Form (SEVEN EMERALDS)
   "golden-fist": F("iron-fist", "hsl(46 100% 56%)", "hsl(0 0% 100%)", "star", true, 0, "starburst"),
   "gold-rush": F("mach-rush", "hsl(46 100% 56%)", "hsl(54 100% 84%)", "spark", true, 0, "slash"),
@@ -4487,3 +4465,33 @@ function drawOwnHit(ctx: CanvasRenderingContext2D, d: OwnDraw, a: string, b: str
       break;
   }
 }
+
+// ---------- new-generation fighters: their own signature effects ----------
+// Volta, Briar and Turbo used to borrow a base fighter's hand-drawn signature, recoloured. Each of their own moves
+// now gets its own glyph, trail, motion and burst instead, in the same colours as before.
+designLook("plasma-jab", "hsl(322 85% 62%)", "hsl(190 100% 80%)", "spark", { kind: "melee", glyph: "star", trail: "sparkle", motion: "pulse", burst: "scatter" });
+designLook("flare-kick", "hsl(322 80% 60%)", "hsl(190 100% 78%)", "ember", { kind: "melee", glyph: "crescent", trail: "streak", motion: "spin", burst: "ring" });
+designLook("plasma-bolt", "hsl(318 90% 60%)", "hsl(190 100% 82%)", "spark", { kind: "projectile", glyph: "orb", trail: "sparkle", motion: "spin", burst: "scatter" });
+designLook("arc-chain", "hsl(190 100% 66%)", "hsl(322 100% 84%)", "bolt", { kind: "projectile", glyph: "arrow", trail: "streak", motion: "wobble", burst: "spiral" });
+designLook("star-dive", "hsl(322 85% 58%)", "hsl(190 100% 80%)", "spark", { kind: "dash", glyph: "star", trail: "ribbon", motion: "steady", burst: "fountain" });
+designLook("nova-burst", "hsl(322 90% 62%)", "hsl(48 100% 84%)", "star", { kind: "burst", glyph: "ring", trail: "none", motion: "pulse", burst: "ring" });
+designLook("pocket-sun", "hsl(40 100% 62%)", "hsl(322 100% 86%)", "ember", { kind: "projectile", glyph: "orb", trail: "sparkle", motion: "spin", burst: "fountain" });
+designLook("recharge", "hsl(190 100% 64%)", "hsl(322 100% 84%)", "spark", { kind: "heal", glyph: "heart", trail: "none", motion: "pulse", burst: "ring" });
+
+designLook("thorn-jab", "hsl(118 50% 42%)", "hsl(330 100% 76%)", "leaf", { kind: "melee", glyph: "fang", trail: "sparkle", motion: "steady", burst: "scatter" });
+designLook("vine-whip", "hsl(118 50% 40%)", "hsl(90 70% 62%)", "leaf", { kind: "melee", glyph: "arrow", trail: "ribbon", motion: "wobble", burst: "crack" });
+designLook("thorn-volley", "hsl(100 45% 38%)", "hsl(330 100% 74%)", "leaf", { kind: "projectile", glyph: "fang", trail: "dots", motion: "wobble", burst: "scatter" });
+designLook("seed-bomb", "hsl(30 50% 36%)", "hsl(118 70% 60%)", "leaf", { kind: "projectile", glyph: "diamond", trail: "dots", motion: "spin", burst: "fountain" });
+designLook("vine-grab", "hsl(118 50% 40%)", "hsl(90 70% 62%)", "leaf", { kind: "pull", glyph: "spiral", trail: "ribbon", motion: "wobble", burst: "spiral" });
+designLook("snapjaw-bloom", "hsl(330 90% 62%)", "hsl(118 60% 58%)", "petal", { kind: "burst", glyph: "flower", trail: "none", motion: "pulse", burst: "ring" });
+designLook("leaf-step", "hsl(118 50% 46%)", "hsl(330 100% 78%)", "leaf", { kind: "blink", glyph: "feather", trail: "echo", motion: "steady", burst: "scatter" });
+designLook("photosynthesis", "hsl(100 70% 56%)", "hsl(52 100% 76%)", "leaf", { kind: "heal", glyph: "flower", trail: "none", motion: "pulse", burst: "ring" });
+
+designLook("turbo-jab", "hsl(218 90% 58%)", "hsl(28 100% 66%)", "star", { kind: "melee", glyph: "arrow", trail: "streak", motion: "steady", burst: "scatter" });
+designLook("spin-kick", "hsl(218 90% 56%)", "hsl(28 100% 64%)", "spark", { kind: "melee", glyph: "spiral", trail: "streak", motion: "spin", burst: "ring" });
+designLook("chaos-bolt", "hsl(200 100% 62%)", "hsl(0 0% 100%)", "star", { kind: "projectile", glyph: "diamond", trail: "sparkle", motion: "spin", burst: "crack" });
+designLook("chaos-javelin", "hsl(210 100% 64%)", "hsl(48 100% 80%)", "star", { kind: "projectile", glyph: "arrow", trail: "streak", motion: "steady", burst: "spiral" });
+designLook("boost-dash", "hsl(218 95% 56%)", "hsl(28 100% 64%)", "spark", { kind: "dash", glyph: "arrow", trail: "ribbon", motion: "steady", burst: "fountain" });
+designLook("blur-step", "hsl(210 100% 62%)", "hsl(0 0% 100%)", "star", { kind: "blink", glyph: "spiral", trail: "echo", motion: "spin", burst: "scatter" });
+designLook("chaos-burst", "hsl(218 95% 60%)", "hsl(48 100% 82%)", "star", { kind: "burst", glyph: "hex", trail: "none", motion: "pulse", burst: "crack" });
+designLook("second-wind", "hsl(200 100% 66%)", "hsl(28 100% 74%)", "star", { kind: "heal", glyph: "heart", trail: "none", motion: "pulse", burst: "ring" });
