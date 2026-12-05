@@ -806,6 +806,22 @@ let tint: Tint | null = null;
 export function setLookTint(t: Tint | null) {
   tint = t;
 }
+/** A move drawn stage by stage by its own module (Primary's arsenals). Checked before every other look. */
+export type Painter = {
+  shot?: (ctx: CanvasRenderingContext2D, p: Shot, t: number) => void;
+  beam?: (ctx: CanvasRenderingContext2D, bm: BeamShape, alpha: number, t: number) => void;
+  eruption?: (ctx: CanvasRenderingContext2D, x: number, gy: number, r: number, h: number, t: number) => void;
+  zone?: (ctx: CanvasRenderingContext2D, x: number, gy: number, r: number, alpha: number, t: number) => void;
+  rush?: (ctx: CanvasRenderingContext2D, x: number, y: number, s: number, dir: number, t: number) => void;
+  cast?: (ctx: CanvasRenderingContext2D, fx: Fx, s: number, k: number, e: number, fade: number, t: number) => void;
+  hit?: (ctx: CanvasRenderingContext2D, fx: Fx, s: number, k: number, e: number, fade: number) => void;
+  anni?: (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, k: number, t: number) => void;
+};
+const PAINTERS: Record<string, Painter> = {};
+/** Gives a move (already registered with a look) its own painter. */
+export function paintLook(id: string, p: Painter) {
+  PAINTERS[id] = p;
+}
 function lookOf(id: string): Look | undefined {
   const lk = LOOKS[id];
   return lk && tint ? { ...lk, a: tint.a, b: tint.b } : lk;
@@ -1074,6 +1090,14 @@ export function drawFx(ctx: CanvasRenderingContext2D, fx: Fx, t: number) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.translate(fx.x, fx.y);
+  const pt = PAINTERS[fx.id];
+  const paint = fx.hit ? pt?.hit : pt?.cast;
+  if (pt && paint) {
+    if (fx.hit) pt.hit!(ctx, fx, s, k, e, fade);
+    else pt.cast!(ctx, fx, s, k, e, fade, t);
+    ctx.restore();
+    return;
+  }
   // Layered ability bloom & shockwave ring so every cast and impact feels vivid
   if (fx.hit) {
     ctx.save();
@@ -2141,13 +2165,14 @@ function drawCast(ctx: CanvasRenderingContext2D, fx: Fx, a: string, b: string, s
 }
 
 // ---------- shots in flight ----------
-type Shot = { x: number; y: number; vx: number; vy: number; r: number; rot: number };
+export type Shot = { x: number; y: number; vx: number; vy: number; r: number; rot: number };
 
 /** Draws a move's shot. Returns false when the move has no look of its own. */
 export function drawShotLook(ctx: CanvasRenderingContext2D, id: string, p: Shot, t: number) {
   const lk = lookOf(id);
   if (!lk) return false;
   const { a, b } = lk;
+  if (PAINTERS[id]?.shot) { PAINTERS[id].shot!(ctx, p, t); return true; }
   if (OWN_DRAW[id]) {
     drawOwnShot(ctx, OWN_DRAW[id], a, b, p, t);
     return true;
@@ -2734,12 +2759,13 @@ export function drawShotLook(ctx: CanvasRenderingContext2D, id: string, p: Shot,
 }
 
 // ---------- beams and tethers ----------
-type BeamShape = { x: number; y: number; ang: number; len: number; width: number };
+export type BeamShape = { x: number; y: number; ang: number; len: number; width: number };
 
 export function drawBeamLook(ctx: CanvasRenderingContext2D, id: string, bm: BeamShape, alpha: number, t: number) {
   const lk = lookOf(id);
   if (!lk) return false;
   const { a, b } = lk;
+  if (PAINTERS[id]?.beam) { PAINTERS[id].beam!(ctx, bm, alpha, t); return true; }
   if (OWN_DRAW[id]) {
     drawOwnBeam(ctx, OWN_DRAW[id], a, b, bm, alpha, t);
     return true;
@@ -3193,6 +3219,7 @@ export function drawEruptionLook(ctx: CanvasRenderingContext2D, id: string, x: n
   const lk = lookOf(id);
   if (!lk) return false;
   const { a, b } = lk;
+  if (PAINTERS[id]?.eruption) { PAINTERS[id].eruption!(ctx, x, gy, r, h, t); return true; }
   if (OWN_DRAW[id]) {
     drawOwnEruption(ctx, OWN_DRAW[id], a, b, x, gy, r, h, t);
     return true;
@@ -3532,6 +3559,7 @@ export function drawZoneLook(ctx: CanvasRenderingContext2D, id: string, x: numbe
   const lk = lookOf(id);
   if (!lk) return false;
   const { a, b } = lk;
+  if (PAINTERS[id]?.zone) { PAINTERS[id].zone!(ctx, x, gy, r, alpha, t); return true; }
   if (OWN_DRAW[id]) {
     drawOwnZone(ctx, OWN_DRAW[id], a, b, x, gy, r, alpha, t);
     return true;
@@ -3854,6 +3882,7 @@ export function drawZoneLook(ctx: CanvasRenderingContext2D, id: string, x: numbe
 // ---------- annihilation (Nullshade) ----------
 /** Matter (white) and antimatter (black) orbs slide in from both sides of the spot; at k = 1 they meet and cancel out in a flash. */
 export function drawAnnihilation(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, k: number, t: number) {
+  if (PAINTERS[id]?.anni) { PAINTERS[id].anni!(ctx, x, y, r, k, t); return; }
   const lk = lookOf(id);
   const b = lk?.b ?? "hsl(268 70% 22%)";
   ctx.save();
@@ -3909,6 +3938,7 @@ export function drawRushLook(ctx: CanvasRenderingContext2D, id: string, x: numbe
   const lk = lookOf(id);
   if (!lk) return;
   const { a, b } = lk;
+  if (PAINTERS[id]?.rush) { PAINTERS[id].rush!(ctx, x, y, s, dir, t); return; }
   if (OWN_DRAW[id]) {
     drawOwnRush(ctx, OWN_DRAW[id], a, b, x, y, s, dir, t);
     return;

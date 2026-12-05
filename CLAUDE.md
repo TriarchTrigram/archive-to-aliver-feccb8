@@ -42,7 +42,9 @@ Nobody signs in; there is no `/app` area.
 - Primary (`primary.ts`, 75 moves) is called by starting a Free-for-all with Magneto, Hydro and Electro or Lux
   (`primaryCallers`); those three fight it, and a win unlocks it (save key `npc-arena-primary`). After that a
   "Call Primary" button replaces the automatic call. Its phases swap arsenals (Red, Yellow, Blue, then all 75)
-  through the Form `replace` flag in the engine's `startForm`.
+  through the Form `replace` flag in the engine's `startForm`. Its ability effects are hand-drawn per arsenal in
+  `primary-fx.ts` (red flames and cracks, gold crowns, chains and seals, blue rifts and gravity wells), registered
+  with `paintLook` in move-looks; the final phase fights with `-tri` copies of the 75 moves drawn in all three colours.
 - Still to move: the Hang out page. Its top-bar link returns when that page does.
 - Rule from the original: append story chapters, never reorder them; saves index by chapter position.
 Everything below this section is Stencil's platform documentation.

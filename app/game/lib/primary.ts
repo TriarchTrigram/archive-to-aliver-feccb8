@@ -3,7 +3,8 @@
 import type { BossRig } from "./boss-designs";
 import type { FighterDef, Move, Power, RosterId } from "./fighters";
 import type { Form } from "./forms";
-import { designLook, type OwnBurst, type OwnGlyph, type OwnMotion, type OwnTrail, type PShape } from "./move-looks";
+import { designLook, paintLook, type OwnBurst, type OwnGlyph, type OwnMotion, type OwnTrail, type PShape } from "./move-looks";
+import { primaryPainter, type Arsenal, type Pal } from "./primary-fx";
 
 const RED = "hsl(356 88% 54%)";
 const EMBER = "hsl(14 100% 62%)";
@@ -107,8 +108,20 @@ export const PRIMARY_BLUE: Move[] = [
   move("BLUE: TOTAL TORMENT", "burst", { id: "primary-blue-total", anim: "raise", range: 2000, radius: 2000, world: true, cd: 16, dmg: 24, kb: 380, lift: -380, status: "freeze", statusDur: 0.7, wind: 0.7 }),
 ];
 
+export const PRIMARY_CAST_SPEED = { wind: 0.58, rec: 0.58, cd: 0.72 };
+for (const [moves, power] of [[PRIMARY_RED, "magneto"], [PRIMARY_YELLOW, "electro"], [PRIMARY_BLUE, "hydro"]] as const) {
+  for (const m of moves) {
+    m.power = power;
+    m.wind = Math.round(m.wind * PRIMARY_CAST_SPEED.wind * 100) / 100;
+    m.rec = Math.round(m.rec * PRIMARY_CAST_SPEED.rec * 100) / 100;
+    m.cd = Math.round(m.cd * PRIMARY_CAST_SPEED.cd * 100) / 100;
+  }
+}
+
 /** All 75 in order, Red, Yellow, Blue. */
 export const PRIMARY_ALL_MOVES = [...PRIMARY_RED, ...PRIMARY_YELLOW, ...PRIMARY_BLUE];
+/** The same 75 as the Threefold Ascendancy fights with them: same moves, drawn in red, yellow and blue together. */
+export const PRIMARY_ASCENDANT_MOVES: Move[] = PRIMARY_ALL_MOVES.map((m) => ({ ...m, id: `${m.id}-tri` }));
 
 /** Primary opens with the Red arsenal alone; each phase swaps in the next (see `replace` on Form). */
 export const PRIMARY: FighterDef = {
@@ -122,11 +135,10 @@ export const PRIMARY: FighterDef = {
 export const PRIMARY_PHASES: Form[] = [
   { kind: "phase", power: "electro", step: 2, title: "DOMINION", blurb: "The red fades to gold. Primary stops breaking the arena and starts ruling it.", body: WHITE, glow: YELLOW, a: YELLOW, b: GOLD, at: 0.75, dmg: 1.12, kb: 1.06, cd: 0.82, speed: 1.1, act: 1.12, guard: 0.92, moves: PRIMARY_YELLOW, replace: true },
   { kind: "phase", power: "hydro", step: 3, title: "TORMENT", blurb: "Gold sinks into deep blue. Space bends around Primary and every step costs more.", body: WHITE, glow: BLUE, a: BLUE, b: ABYSS, at: 0.5, dmg: 1.2, kb: 1.1, cd: 0.72, speed: 1.2, act: 1.22, dodge: 0.1, moves: PRIMARY_BLUE, replace: true },
-  { kind: "phase", power: "magneto", step: 4, title: "THE THREEFOLD ASCENDANCY", label: "Triarchal Convergence", blurb: "Red, yellow and blue halos lock around Primary. Destruction, control and torn space, all at once.", body: WHITE, glow: WHITE, a: RED, b: BLUE, dark: YELLOW, at: 0.25, dmg: 1.36, kb: 1.22, cd: 0.6, speed: 1.32, act: 1.38, guard: 0.85, regen: 3, moves: PRIMARY_ALL_MOVES, replace: true },
+  { kind: "phase", power: "magneto", step: 4, title: "THE THREEFOLD ASCENDANCY", label: "Triarchal Convergence", blurb: "Red, yellow and blue halos lock around Primary. Destruction, control and torn space, all at once.", body: WHITE, glow: WHITE, a: RED, b: BLUE, dark: YELLOW, at: 0.25, dmg: 1.36, kb: 1.22, cd: 0.6, speed: 1.32, act: 1.38, guard: 0.85, regen: 3, moves: PRIMARY_ASCENDANT_MOVES, replace: true },
 ];
 export const PRIMARY_FORM_NAMES = ["Obliteration", "Dominion", "Torment", "Threefold Ascendancy"] as const;
 export const PRIMARY_ROSTER_ID = "secret:primary";
-export const PRIMARY_CAST_SPEED = { wind: 0.58, rec: 0.58, cd: 0.72 };
 
 /** The three fighters who call Primary down in a Free-for-all: Magneto, Hydro, and Electro or Lux. */
 export const PRIMARY_CALLERS: { red: Power; blue: Power; yellow: Power[] } = { red: "magneto", blue: "hydro", yellow: ["electro", "lux"] };
@@ -142,24 +154,28 @@ const GLYPHS: OwnGlyph[] = ["orb", "star", "diamond", "spiral", "ring", "cross",
 const TRAILS: OwnTrail[] = ["streak", "ribbon", "sparkle", "echo", "dots"];
 const MOTIONS: OwnMotion[] = ["pulse", "spin", "steady", "wobble"];
 const BURSTS: OwnBurst[] = ["crack", "ring", "scatter", "spiral", "fountain"];
-const ARSENALS: { moves: Move[]; power: Power; a: string; b: string; sparks: PShape[] }[] = [
-  { moves: PRIMARY_RED, power: "magneto", a: RED, b: EMBER, sparks: ["ember", "spark", "shard", "ring"] },
-  { moves: PRIMARY_YELLOW, power: "electro", a: YELLOW, b: GOLD, sparks: ["star", "glyph", "spark", "ring"] },
-  { moves: PRIMARY_BLUE, power: "hydro", a: BLUE, b: ABYSS, sparks: ["shard", "ring", "dot", "glyph"] },
+/** Each arsenal's palette: the colours its effects cycle through, a hot centre and a dark depth. */
+const PALS: Record<Arsenal, Pal> = {
+  red: { cols: [RED, EMBER, "hsl(32 100% 60%)"], core: "hsl(44 100% 90%)", deep: "hsl(350 80% 20%)", tri: false },
+  yellow: { cols: [YELLOW, GOLD, "hsl(36 100% 54%)"], core: "hsl(50 100% 94%)", deep: "hsl(32 70% 26%)", tri: false },
+  blue: { cols: [BLUE, ABYSS, "hsl(196 100% 62%)"], core: "hsl(200 100% 92%)", deep: "hsl(232 70% 10%)", tri: false },
+};
+/** The Threefold Ascendancy: every effect in red, yellow and blue at once. */
+const TRI: Pal = { cols: [RED, YELLOW, BLUE], core: WHITE, deep: "hsl(250 40% 10%)", tri: true };
+const ARSENALS: { moves: Move[]; st: Arsenal; a: string; b: string; sparks: PShape[] }[] = [
+  { moves: PRIMARY_RED, st: "red", a: RED, b: EMBER, sparks: ["ember", "spark", "shard", "ember"] },
+  { moves: PRIMARY_YELLOW, st: "yellow", a: YELLOW, b: GOLD, sparks: ["star", "glyph", "spark", "star"] },
+  { moves: PRIMARY_BLUE, st: "blue", a: BLUE, b: ABYSS, sparks: ["shard", "ring", "shard", "glyph"] },
 ];
-for (const { moves, power, a, b, sparks } of ARSENALS) {
+let n = 0;
+for (const { moves, st, a, b, sparks } of ARSENALS) {
   for (const [i, m] of moves.entries()) {
-    m.power = power;
-    m.wind = Math.round(m.wind * PRIMARY_CAST_SPEED.wind * 100) / 100;
-    m.rec = Math.round(m.rec * PRIMARY_CAST_SPEED.rec * 100) / 100;
-    m.cd = Math.round(m.cd * PRIMARY_CAST_SPEED.cd * 100) / 100;
-    designLook(m.id, a, i % 3 === 2 ? WHITE : b, sparks[i % sparks.length]!, {
-      kind: m.kind,
-      glyph: GLYPHS[i % GLYPHS.length]!,
-      trail: TRAILS[i % TRAILS.length]!,
-      motion: MOTIONS[i % MOTIONS.length]!,
-      burst: BURSTS[i % BURSTS.length]!,
-    });
+    const draw = { kind: m.kind, glyph: GLYPHS[i % GLYPHS.length]!, trail: TRAILS[i % TRAILS.length]!, motion: MOTIONS[i % MOTIONS.length]!, burst: BURSTS[i % BURSTS.length]! };
+    designLook(m.id, a, i % 3 === 2 ? WHITE : b, sparks[i % sparks.length]!, draw);
+    paintLook(m.id, primaryPainter(m, st, PALS[st]));
+    const tri = PRIMARY_ASCENDANT_MOVES[n++]!;
+    designLook(tri.id, [RED, YELLOW, BLUE][i % 3]!, [YELLOW, BLUE, RED][i % 3]!, sparks[i % sparks.length]!, draw);
+    paintLook(tri.id, primaryPainter(tri, st, TRI));
   }
 }
 
