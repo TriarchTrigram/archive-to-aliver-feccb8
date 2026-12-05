@@ -9,6 +9,7 @@ import { PENTARCH_PHASES } from "./pentarch";
 import { NIHIL_PHASES } from "./nihil";
 import { AEGIS_PHASES } from "./aegis";
 import { DREAMWEAVER_PHASES } from "./dreamweaver";
+import { DECEIT_PHASES } from "./deceit-emperor";
 import { ZENAEON_PHASES } from "./zenaeon";
 import { CARNAEL, CARNAEL_PHASES } from "./carnael";
 import { VINCULUM, VINCULUM_PHASES } from "./vinculum";
@@ -1211,6 +1212,8 @@ export const BOSS_PHASES: Partial<Record<BossDesign, Form[]>> = {
   aegis: AEGIS_PHASES,
   // the god of sleep, summoned by typing its name in the arena (dreamweaver.ts)
   dreamweaver: DREAMWEAVER_PHASES,
+  // the god of lies, unlocked by the riddles behind the key in the arena sky (deceit-emperor.ts)
+  deceit: DECEIT_PHASES,
 };
 
 /** Whether the next Zenith fight brings its secret fifth phase, ABOVE ALL (see zenith.ts). Set before the fight starts. */

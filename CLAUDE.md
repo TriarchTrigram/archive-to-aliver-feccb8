@@ -36,6 +36,9 @@ Nobody signs in; there is no `/app` area.
   (`typedArenaGod` and the shared unlock helper in `app/game/lib/aegis-unlock.ts`, one save key
   per god, listed in the progress code's SAVE_KEYS). A real win adds it to the roster. Each god's
   moves, phases, art and copy live in its own file (`aegis.ts`, `dreamweaver.ts`); add new gods the same way.
+- Deceit Emperor (`deceit-emperor.ts`) is never summoned by name: a faint golden key in the arena sky
+  (`app/game/components/deceit-riddles.tsx`) opens four riddles; answering them unlocks him through the
+  same unlock helper (save key `npc-arena-deceit`). After that the key offers a fight against him.
 - Still to move: the Hang out page. Its top-bar link returns when that page does.
 - Rule from the original: append story chapters, never reorder them; saves index by chapter position.
 Everything below this section is Stencil's platform documentation.

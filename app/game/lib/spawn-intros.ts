@@ -2355,6 +2355,7 @@ export const BOSS_INTROS: Record<BossDesign, IntroSpec> = {
   thalune: celestialIntro("thalune", "hsl(14 100% 77%)", "hsl(196 55% 30%)"),
   meridion: celestialIntro("meridion", "hsl(156 100% 76%)", "hsl(42 64% 36%)"),
   aegis: celestialIntro("aegis", "hsl(52 100% 96%)", "hsl(46 100% 72%)"),
+  deceit: celestialIntro("deceit", "hsl(44 92% 62%)", "hsl(286 42% 18%)"),
   dreamweaver: celestialIntro("dreamweaver", "hsl(262 90% 84%)", "hsl(252 48% 22%)"),
   // Nihil: the sky cracks, a rift tears open, two white eyes look out of it, then the god sinks out of the tear
   // with its hands behind its back while black tendrils lash the floor, and the arena flinches when it settles.

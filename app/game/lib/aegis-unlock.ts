@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** A god summoned by typing its name in the arena joins the roster once it is beaten for real. One save key per god. */
+/** A god joins the roster once it is beaten for real (or, for Deceit Emperor, once his riddles are answered). One save key per god. */
 function godUnlock(saveKey: string) {
   const event = `${saveKey}-change`;
   const unlocked = (): boolean => {
@@ -23,7 +23,9 @@ function godUnlock(saveKey: string) {
     };
   };
   const useUnlocked = () => useSyncExternalStore(subscribe, unlocked, () => false);
-  return { unlocked, recordVictory, useUnlocked };
+  /** Unlocks without a fight; true the first time. */
+  const unlock = (): boolean => recordVictory(0, false);
+  return { unlocked, recordVictory, unlock, useUnlocked };
 }
 
 export const AEGIS_SAVE_KEY = "npc-arena-aegis";
@@ -35,6 +37,13 @@ export const aegisUnlocked = aegis.unlocked;
 export const recordAegisVictory = aegis.recordVictory;
 export const useAegis = aegis.useUnlocked;
 export const recordDreamweaverVictory = dreamweaver.recordVictory;
+
+/** Deceit Emperor is never summoned by name: the riddles behind the key in the arena sky unlock him. */
+export const DECEIT_SAVE_KEY = "npc-arena-deceit";
+const deceit = godUnlock(DECEIT_SAVE_KEY);
+export const unlockDeceitEmperor = deceit.unlock;
+export const recordDeceitVictory = deceit.recordVictory;
+export const useDeceitEmperor = deceit.useUnlocked;
 export const useDreamweaver = dreamweaver.useUnlocked;
 
 export type ArenaGod = "zenith" | "aegis" | "dreamweaver";

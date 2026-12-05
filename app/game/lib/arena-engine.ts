@@ -96,6 +96,8 @@ const BOSS_STANCE: Record<BossDesign, Pose> = {
   meridion: { t: 0.1, aF1: 1.3, aF2: 1.4, aB1: -1.2, aB2: -0.7, lF1: 0.5, lF2: -0.12, lB1: -0.38, lB2: -0.2 },
   aegis: { t: 0.05, aF1: 1.6, aF2: 1.2, aB1: -1.6, aB2: -1.2, lF1: 0.4, lF2: -0.1, lB1: -0.4, lB2: -0.1 },
   // Dreamweaver: drifting, arms loose and open like a sleepwalker weaving the air
+  // Deceit Emperor: upright and courtly, one hand at the chest, the other behind his back
+  deceit: { t: 0.06, aF1: 1.9, aF2: 2.2, aB1: -1.3, aB2: -1.6, lF1: 0.22, lF2: -0.04, lB1: -0.22, lB2: -0.04 },
   dreamweaver: { t: -0.04, aF1: 1.1, aF2: 0.7, aB1: -0.9, aB2: -0.5, lF1: 0.2, lF2: -0.05, lB1: -0.2, lB2: -0.05 },
   nihil: { t: -0.08, aF1: -0.55, aF2: 0.35, aB1: -0.5, aB2: 0.4, lF1: 0.12, lF2: 0, lB1: -0.12, lB2: 0 },
   // Nullshade: tall and still, arms held low and open, palms out
@@ -177,6 +179,7 @@ const BOSS_IDLE: Record<BossDesign, Idle> = {
   thalune: { hz: 0.55, t: 0.035, aF: 0.05, aB: 0.05, l: 0.03 },
   meridion: { hz: 1.8, t: 0.025, aF: 0.04, aB: 0.07, l: 0.02, tick: true },
   aegis: { hz: 1.2, t: 0.02, aF: 0.05, aB: 0.05, l: 0.015 },
+  deceit: { hz: 0.8, t: 0.02, aF: 0.06, aB: 0.03, l: 0.015 },
   dreamweaver: { hz: 0.5, t: 0.03, aF: 0.1, aB: 0.1, l: 0.02, alt: true },
   nihil: { hz: 0.6, t: 0.008, aF: 0.01, aB: 0.01, l: 0.008 },
   // Nullshade's hands drift in opposition, matter against antimatter
