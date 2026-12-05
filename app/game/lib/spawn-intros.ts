@@ -46,7 +46,8 @@ export type IntroSpec = {
   len?: number;
   /** The moment it lands: the entrance sound, screen shake and an optional blast ring. */
   hit: number; shake: number; wave?: [string, string];
-  body(u: number, s: number): IntroBody;
+  /** `face` is the way the fighter will face (1 right, -1 left), for an entrance that comes in from behind. */
+  body(u: number, s: number, face?: number): IntroBody;
   bursts: IntroBurst[];
   /** A steady stream of particles until `until`. */
   trickle?: Omit<IntroBurst, "at" | "n"> & { rate: number; until: number };
@@ -2767,27 +2768,671 @@ const BOSS_LEN = 2.2;
 /** A colour string "hsl(h s% l%)" with an alpha added. */
 const withA = (hsl: string, a: number) => hsl.replace(")", ` / ${clamp(a, 0, 1)})`);
 
-function celestialIntro(id: string, light: string, dark: string): IntroSpec {
+// ---------- the seven gods: each arrives its own way ----------
+/** Vespera's path: a shrinking orbit, one and a half turns round the spot, slung in to land on it. */
+function vesperaPath(u: number, s: number, face: number) {
+  const k = easeInOut(seg(u, 0.1, 0.66));
+  const ang = k * Math.PI * 3;
+  const r = (1 - k) * 230 * s;
   return {
-    len: 2.6, hit: 0.64, shake: 12, wave: [light, dark],
-    bursts: [{ at: 0.64, n: 28, spd: 340, shape: "spark", a: light, b: dark, grav: 0, add: true, from: "feet", dir: "out" }],
-    body: (u: number, s: number) => base(u < 0.64 ? "float" : "stance", { alpha: seg(u, 0.12, 0.35), dy: -(1 - easeInOut(seg(u, 0.2, 0.64))) * 190 * s }),
-    back: ({ctx, x, ground, s, u}: IntroDraw) => {
-      ctx.save(); ctx.strokeStyle = light; ctx.lineWidth = 3 * s; ctx.globalAlpha = Math.sin(Math.PI * u);
-      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(x, ground - (id === "thalune" ? 70 : 20) * s, (35 + i * 24) * s * u, (12 + i * 6) * s, id === "vespera" ? i * 0.5 : 0, 0, Math.PI * 2); ctx.stroke(); }
-      ctx.restore();
-    },
+    k,
+    dx: -face * Math.cos(ang) * r,
+    dy: -(1 - k) * 140 * s - Math.sin(ang) * r * 0.34,
   };
 }
 
+/** Meridion's march: six ticking steps in from behind, each one snapping forward like a clock hand. */
+function meridionWalk(u: number) {
+  const n = 6;
+  const p = seg(u, 0.28, 0.68) * n;
+  const i = Math.min(n - 1, Math.floor(p));
+  const f = p - i;
+  return { w: p >= n ? 1 : (i + easeInOut(Math.min(1, f * 1.7))) / n, step: i, p };
+}
+
+/** Deceit Emperor's three copies: spread apart, then weaving through each other like a shell game. */
+function deceitSpread(u: number, s: number) {
+  const open = easeOut(seg(u, 0.24, 0.36));
+  const sh = seg(u, 0.36, 0.62);
+  return 72 * s * open * Math.cos(sh * Math.PI * 3);
+}
+
 export const BOSS_INTROS: Record<BossDesign, IntroSpec> = {
-  vespera: celestialIntro("vespera", "hsl(48 100% 76%)", "hsl(164 48% 26%)"),
-  palimpsest: celestialIntro("palimpsest", "hsl(188 90% 80%)", "hsl(344 42% 30%)"),
-  thalune: celestialIntro("thalune", "hsl(14 100% 77%)", "hsl(196 55% 30%)"),
-  meridion: celestialIntro("meridion", "hsl(156 100% 76%)", "hsl(42 64% 36%)"),
-  aegis: celestialIntro("aegis", "hsl(52 100% 96%)", "hsl(46 100% 72%)"),
-  deceit: celestialIntro("deceit", "hsl(44 92% 62%)", "hsl(286 42% 18%)"),
-  dreamweaver: celestialIntro("dreamweaver", "hsl(262 90% 84%)", "hsl(252 48% 22%)"),
+  // Vespera: three small moons start circling the spot on tilted orbits; far off, a gold star swings round them on a
+  // shrinking orbit, one and a half turns, and slings itself down onto the spot as Vespera. The moons snap into her.
+  vespera: {
+    len: 2.4, hit: 0.66, shake: 11, wave: ["hsl(48 100% 76%)", "hsl(164 48% 26%)"],
+    body: (u, s, face = 1) => {
+      const p = vesperaPath(u, s, face);
+      const sc = lerp(0.45, 1, p.k);
+      return base(u < 0.66 ? "air" : settle(u, "land", 0.76), {
+        dx: p.dx, dy: p.dy, sx: sc, sy: sc,
+        alpha: seg(u, 0.08, 0.3),
+        solid: "hsl(48 100% 76%)", solidA: 1 - seg(u, 0.55, 0.8),
+      });
+    },
+    bursts: [
+      { at: 0.1, n: 12, spd: 160, shape: "star", a: "hsl(48 100% 76%)", b: "hsl(164 60% 60%)", grav: 0, add: true, from: "body", dir: "in", spread: 170 },
+      { at: 0.66, n: 36, spd: 600, shape: "star", a: "hsl(48 100% 76%)", b: "hsl(164 55% 46%)", grav: 0, add: true, from: "feet", dir: "flat" },
+      { at: 0.67, n: 14, spd: 320, shape: "ring", a: "hsl(48 100% 80%)", b: "hsl(164 60% 60%)", grav: 0, add: true, from: "body", dir: "out" },
+    ],
+    trickle: { rate: 30, until: 0.62, spd: 0, shape: "dot", a: "hsl(48 100% 80%)", b: "hsl(164 70% 70%)", grav: 0, add: true, from: "body", dir: "in", spread: 190, life: 0.7 },
+    back: ({ ctx, x, y, ground, s, u, t, face }) => {
+      const grow = easeOut(seg(u, 0, 0.26));
+      const fade = 1 - seg(u, 0.66, 0.9);
+      if (grow <= 0 || fade <= 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      // the orbit lattice: three tilted rings stitched round the spot
+      const cy = ground - 62 * s;
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = hsla(164, 60, 62, 0.55 * fade);
+        ctx.lineWidth = 1.6 * s;
+        ctx.setLineDash([6 * s, 5 * s]);
+        ctx.beginPath();
+        ctx.ellipse(x, cy, (80 + i * 34) * s * grow, (22 + i * 8) * s * grow, (i - 1) * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      // the comet trail of her own orbit
+      for (let j = 22; j >= 1; j--) {
+        const uu = u - j * 0.011;
+        if (uu < 0.1 || uu > 0.66) continue;
+        const p = vesperaPath(uu, s, face);
+        const a = (1 - j / 22) * 0.8 * fade;
+        glow(ctx, x + p.dx, y + p.dy - 50 * s * lerp(0.45, 1, p.k), 14 * s * (1 - j / 30), 14 * s * (1 - j / 30), hsla(48, 100, 76, a), hsla(48, 100, 60, 0));
+      }
+      ctx.restore();
+    },
+    front: ({ ctx, x, ground, s, u, t }) => {
+      const grow = easeOut(seg(u, 0, 0.26));
+      const pull = easeIn(seg(u, 0.62, 0.8));
+      if (grow <= 0 || pull >= 1) return;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const cy = ground - 62 * s;
+      for (let i = 0; i < 3; i++) {
+        const ang = t * (2.4 + i * 0.9) + i * 2.1;
+        const rx = (80 + i * 34) * s * grow * (1 - pull), ry = (22 + i * 8) * s * grow * (1 - pull);
+        const tilt = (i - 1) * 0.42;
+        const ex = Math.cos(ang) * rx, ey = Math.sin(ang) * ry;
+        const mx = x + ex * Math.cos(tilt) - ey * Math.sin(tilt);
+        const my = cy + ex * Math.sin(tilt) + ey * Math.cos(tilt) - pull * 10 * s;
+        glow(ctx, mx, my, 11 * s, 11 * s, hsla(164, 80, 80, 0.9), hsla(164, 60, 40, 0));
+        ctx.fillStyle = hsla(48, 100, 88, 1 - pull);
+        ctx.beginPath();
+        ctx.arc(mx, my, 4.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+  },
+
+  // Palimpsest: a tall sheet of old paper unrolls down onto the spot and lines of writing scrawl across it, row by
+  // row. A cyan redaction stroke strikes it all out, the page tears down the middle, and the halves curl away to ash.
+  palimpsest: {
+    len: 2.5, hit: 0.62, shake: 10, wave: ["hsl(188 90% 80%)", "hsl(344 42% 30%)"],
+    body: (u) => base(u < 0.62 ? "guard" : settle(u, "flex", 0.72), {
+      alpha: seg(u, 0.4, 0.56),
+      solid: "hsl(344 42% 22%)", solidA: 1 - seg(u, 0.62, 0.86),
+    }),
+    bursts: [
+      { at: 0.62, n: 30, spd: 420, shape: "glyph", a: "hsl(188 90% 80%)", b: "hsl(344 50% 46%)", grav: -40, add: true, from: "body", dir: "out", spread: 30 },
+      { at: 0.63, n: 26, spd: 340, shape: "leaf", a: "hsl(40 45% 88%)", b: "hsl(344 42% 34%)", grav: 160, add: false, from: "body", dir: "out", spread: 40 },
+      { at: 0.64, n: 14, spd: 120, shape: "smoke", a: "hsl(344 20% 24%)", b: "hsl(30 10% 40%)", grav: -70, add: false, from: "body", dir: "up", spread: 50 },
+    ],
+    trickle: { rate: 16, until: 0.6, spd: 70, shape: "glyph", a: "hsl(344 50% 40%)", b: "hsl(188 90% 80%)", grav: -50, add: true, from: "body", dir: "out", spread: 55 },
+    front: ({ ctx, x, ground, s, u }) => {
+      const unroll = easeOut(seg(u, 0.02, 0.22));
+      const tear = easeIn(seg(u, 0.62, 0.92));
+      const fade = 1 - seg(u, 0.74, 0.98);
+      if (unroll <= 0 || fade <= 0) return;
+      const w = 124 * s, H = 178 * s;
+      const top = ground - H - 6 * s;
+      const shown = H * unroll;
+      // the torn middle edge, shared by both halves
+      const tearPts: [number, number][] = [];
+      for (let i = 0; i <= 10; i++) tearPts.push([wob(i * 5.3) * 9 * s, (i / 10) * shown]);
+      const sheet = (side: -1 | 0 | 1) => {
+        ctx.save();
+        if (side) {
+          ctx.translate(x + side * tear * 96 * s, top);
+          ctx.rotate(side * tear * 0.55);
+        } else ctx.translate(x, top);
+        ctx.beginPath();
+        if (side === 0) ctx.rect(-w / 2, 0, w, shown);
+        else {
+          ctx.moveTo(side * w / 2, 0);
+          ctx.lineTo(tearPts[0][0], 0);
+          for (const [px, py] of tearPts) ctx.lineTo(px, py);
+          ctx.lineTo(side * w / 2, shown);
+          ctx.closePath();
+        }
+        ctx.fillStyle = hsla(40, 42, 88, 0.97 * fade);
+        ctx.fill();
+        ctx.clip();
+        // old ink showing through from what was written before
+        ctx.strokeStyle = hsla(344, 30, 60, 0.18 * fade);
+        ctx.lineWidth = 1.2 * s;
+        for (let r = 0; r < 9; r++) {
+          ctx.beginPath();
+          ctx.moveTo(-w / 2 + 10 * s, 18 * s + r * 18 * s + 5 * s);
+          ctx.lineTo(w / 2 - 10 * s, 18 * s + r * 18 * s + 2 * s);
+          ctx.stroke();
+        }
+        // fresh handwriting, row by row
+        ctx.strokeStyle = hsla(344, 48, 30, 0.9 * fade);
+        ctx.lineWidth = 1.8 * s;
+        ctx.lineCap = "round";
+        for (let r = 0; r < 8; r++) {
+          const at = 0.2 + r * 0.035;
+          const k = seg(u, at, at + 0.05);
+          const ry = 22 * s + r * 19 * s;
+          if (k <= 0 || ry > shown - 6 * s) continue;
+          const x0 = -w / 2 + 12 * s, len = (w - 24 * s) * (r === 7 ? 0.55 : 0.8 + wob(r) * 0.15) * k;
+          ctx.beginPath();
+          ctx.moveTo(x0, ry);
+          for (let q = 1; q <= 24; q++) {
+            const f = q / 24;
+            ctx.lineTo(x0 + len * f, ry + Math.sin(f * 40 + r * 3) * 3.2 * s * (0.6 + 0.4 * wob(q + r)));
+          }
+          ctx.stroke();
+        }
+        // the redaction stroke
+        const red = easeOut(seg(u, 0.5, 0.6));
+        if (red > 0) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.strokeStyle = hsla(188, 90, 70, 0.85 * fade);
+          ctx.lineWidth = 16 * s;
+          ctx.beginPath();
+          ctx.moveTo(-w / 2, 20 * s);
+          ctx.lineTo(-w / 2 + w * red, 20 * s + (shown - 40 * s) * red);
+          ctx.stroke();
+          ctx.strokeStyle = hsla(0, 0, 100, 0.6 * fade);
+          ctx.lineWidth = 4 * s;
+          ctx.stroke();
+        }
+        // scorched edges as it burns away
+        if (tear > 0) {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = hsla(20, 90, 55, 0.8 * tear * fade);
+          ctx.lineWidth = 3 * s;
+          ctx.beginPath();
+          for (const [px, py] of tearPts) ctx.lineTo(px, py);
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+      ctx.save();
+      if (tear <= 0) sheet(0);
+      else { sheet(-1); sheet(1); }
+      // the wooden rods the page hangs from and rolls up on
+      if (tear <= 0) {
+        ctx.fillStyle = hsla(344, 42, 26, fade);
+        ctx.strokeStyle = hsla(188, 90, 80, 0.7 * fade);
+        ctx.lineWidth = 1.5 * s;
+        for (const ry of [top - 4 * s, top + shown - 4 * s]) {
+          ctx.beginPath();
+          ctx.roundRect(x - w / 2 - 10 * s, ry, w + 20 * s, 9 * s, 4 * s);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    },
+  },
+
+  // Thalune: the arena sinks into deep water from the top down, light shafts falling through it. Rings of pressure
+  // close in on the spot and squeeze the sea into one glowing pearl on the floor; it implodes, and Thalune bursts
+  // up out of the floor crushed flat, then springs to full height as the water drains away.
+  thalune: {
+    len: 2.5, hit: 0.6, shake: 15, wave: ["hsl(14 100% 77%)", "hsl(196 55% 30%)"],
+    body: (u, s) => {
+      const k = seg(u, 0.6, 0.92);
+      const sy = u < 0.6 ? 0.45 : 1 - 0.55 * Math.exp(-5 * k) * Math.cos(k * 13);
+      return base(u < 0.68 ? "crouch" : settle(u, "flex", 0.8), {
+        clip: true, alpha: u < 0.6 ? 0 : 1,
+        dy: (1 - easeOut(seg(u, 0.6, 0.7))) * 110 * s,
+        sy, sx: 1 + (1 - sy) * 0.6,
+        solid: "hsl(196 70% 40%)", solidA: 1 - seg(u, 0.62, 0.86),
+      });
+    },
+    bursts: [
+      { at: 0.6, n: 44, spd: 520, shape: "bubble", a: "hsl(190 90% 80%)", b: "hsl(0 0% 100%)", grav: -340, add: false, from: "feet", dir: "up" },
+      { at: 0.6, n: 28, spd: 560, shape: "drop", a: "hsl(196 70% 50%)", b: "hsl(14 100% 80%)", grav: 900, add: false, from: "feet", dir: "flat" },
+      { at: 0.61, n: 14, spd: 300, shape: "ring", a: "hsl(14 100% 77%)", b: "hsl(190 100% 86%)", grav: 0, add: true, from: "body", dir: "out" },
+    ],
+    trickle: { rate: 40, until: 0.58, spd: 90, shape: "bubble", a: "hsl(190 80% 82%)", b: "hsl(196 60% 60%)", grav: -220, add: false, from: "feet", dir: "up", spread: 140, life: 1 },
+    back: ({ ctx, x, ground, s, u, t }) => {
+      const flood = easeOut(seg(u, 0, 0.24));
+      const drain = 1 - easeIn(seg(u, 0.66, 1));
+      if (flood <= 0 || drain <= 0) return;
+      ctx.save();
+      // deep water filling the arena from the top
+      const lvl = (ground + 200) * flood;
+      const g = ctx.createLinearGradient(0, 0, 0, ground + 200);
+      g.addColorStop(0, hsla(205, 70, 8, 0.7 * drain));
+      g.addColorStop(1, hsla(196, 60, 22, 0.5 * drain));
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 900, 0, 1800, lvl);
+      // light shafts falling through it
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 4; i++) {
+        const sx0 = x + (i - 1.5) * 90 * s + Math.sin(t * 0.8 + i) * 20 * s;
+        ctx.fillStyle = hsla(188, 80, 70, 0.08 * drain * flood);
+        ctx.beginPath();
+        ctx.moveTo(sx0 - 14 * s, 0);
+        ctx.lineTo(sx0 + 14 * s, 0);
+        ctx.lineTo(sx0 + 60 * s, ground);
+        ctx.lineTo(sx0 + 10 * s, ground);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // isobars closing in on the spot, thickening as they squeeze
+      const sq = easeIn(seg(u, 0.14, 0.58));
+      const cy = ground - 50 * s;
+      if (u < 0.6) for (let i = 0; i < 6; i++) {
+        const r = (50 + i * 46) * s * (1 - sq * 0.92);
+        ctx.strokeStyle = i % 2 ? hsla(14, 100, 77, 0.6 * flood) : hsla(190, 90, 78, 0.6 * flood);
+        ctx.lineWidth = (1.5 + sq * 4) * s;
+        ctx.beginPath();
+        ctx.ellipse(x, cy + sq * 36 * s, r, r * 0.7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // the pearl the sea is pressed into
+      const pearl = seg(u, 0.3, 0.58);
+      if (pearl > 0 && u < 0.6) {
+        const pr = (4 + 12 * pearl) * s + Math.sin(t * 20) * 1.2 * s;
+        glow(ctx, x, ground - 14 * s, pr * 4, pr * 4, hsla(14, 100, 80, 0.6), hsla(196, 60, 30, 0));
+        ctx.globalCompositeOperation = "source-over";
+        const pg = ctx.createRadialGradient(x - pr * 0.35, ground - 14 * s - pr * 0.35, pr * 0.1, x, ground - 14 * s, pr);
+        pg.addColorStop(0, "hsl(0 0% 100%)");
+        pg.addColorStop(0.6, "hsl(14 90% 86%)");
+        pg.addColorStop(1, "hsl(196 40% 60%)");
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(x, ground - 14 * s, pr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+  },
+
+  // Meridion: a compass rose draws itself on the floor and its needle spins wild. It swings to point behind the spot,
+  // a road of light runs out that way, and Meridion marches in along it in six ticking steps. As he stops on the rose
+  // the needle snaps north and all four points flare up.
+  meridion: {
+    len: 2.4, hit: 0.68, shake: 10, wave: ["hsl(156 100% 76%)", "hsl(42 64% 36%)"],
+    body: (u, s, face = 1) => {
+      const m = meridionWalk(u);
+      return base(u < 0.68 ? (m.step % 2 ? "guard" : "flex") : settle(u, "land", 0.76), {
+        dx: -face * 320 * s * (1 - m.w),
+        dy: u < 0.68 ? -Math.abs(Math.sin(m.p * Math.PI)) * 7 * s : 0,
+        alpha: seg(u, 0.24, 0.36),
+        solid: "hsl(156 100% 76%)", solidA: 0.6 * (1 - seg(u, 0.6, 0.86)),
+      });
+    },
+    bursts: [
+      { at: 0.68, n: 30, spd: 560, shape: "shard", a: "hsl(156 100% 76%)", b: "hsl(42 70% 52%)", grav: 400, add: true, from: "feet", dir: "flat" },
+      { at: 0.69, n: 12, spd: 260, shape: "plus", a: "hsl(156 100% 82%)", b: "hsl(42 90% 66%)", grav: 0, add: true, from: "body", dir: "out" },
+    ],
+    trickle: { rate: 22, until: 0.6, spd: 120, shape: "spark", a: "hsl(156 100% 76%)", b: "hsl(42 80% 60%)", grav: -60, add: true, from: "feet", dir: "up", spread: 80 },
+    back: ({ ctx, x, ground, s, u, t, face }) => {
+      const draw = easeOut(seg(u, 0, 0.22));
+      const fade = 1 - seg(u, 0.8, 1);
+      if (draw <= 0 || fade <= 0) return;
+      const cy = ground + 2 * s, rx = 92 * s, ry = 18 * s;
+      ctx.save();
+      // the road he walks in on
+      const road = easeOut(seg(u, 0.2, 0.3)) * (1 - seg(u, 0.68, 0.84));
+      if (road > 0) {
+        ctx.globalCompositeOperation = "lighter";
+        const ex = x - face * 340 * s * road;
+        const g = ctx.createLinearGradient(x, 0, ex, 0);
+        g.addColorStop(0, hsla(156, 100, 70, 0.55));
+        g.addColorStop(1, hsla(42, 80, 50, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(Math.min(x, ex), cy - 3 * s, Math.abs(ex - x), 6 * s);
+        ctx.globalCompositeOperation = "source-over";
+      }
+      // the rose: outer ring, ticks, four long points and four short ones
+      ctx.strokeStyle = hsla(42, 70, 52, 0.95 * fade);
+      ctx.lineWidth = 2.4 * s;
+      ctx.beginPath();
+      ctx.ellipse(x, cy, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * draw);
+      ctx.stroke();
+      ctx.lineWidth = 1.4 * s;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        if (i / 24 > draw) break;
+        const l = i % 6 === 0 ? 0.78 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a) * rx, cy + Math.sin(a) * ry);
+        ctx.lineTo(x + Math.cos(a) * rx * l, cy + Math.sin(a) * ry * l);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const l = (i % 2 ? 0.45 : 0.72) * draw;
+        const side = a + Math.PI / 2;
+        ctx.fillStyle = i % 2 ? hsla(42, 64, 40, 0.85 * fade) : hsla(156, 90, 66, 0.85 * fade);
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a) * rx * l, cy + Math.sin(a) * ry * l);
+        ctx.lineTo(x + Math.cos(side) * 9 * s, cy + Math.sin(side) * 2.4 * s);
+        ctx.lineTo(x - Math.cos(side) * 9 * s, cy - Math.sin(side) * 2.4 * s);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // the needle: spinning wild, then pointing at him as he comes, then snapping north
+      const from = face > 0 ? Math.PI : 0;
+      let na: number;
+      if (u < 0.22) na = t * 22;
+      else if (u < 0.68) na = from + Math.sin(t * 9) * 0.25 * (1 - seg(u, 0.22, 0.6));
+      else na = lerp(from, -Math.PI / 2, easeOut(seg(u, 0.68, 0.74))) + Math.sin(t * 30) * 0.08 * (1 - seg(u, 0.68, 0.82));
+      const nx = Math.cos(na), ny = Math.sin(na);
+      ctx.lineWidth = 4 * s;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = hsla(156, 100, 76, fade);
+      ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + nx * rx * 0.62, cy + ny * ry * 0.62 - 3 * s); ctx.stroke();
+      ctx.strokeStyle = hsla(42, 64, 36, fade);
+      ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x - nx * rx * 0.4, cy - ny * ry * 0.4 - 3 * s); ctx.stroke();
+      ctx.fillStyle = hsla(48, 90, 80, fade);
+      ctx.beginPath(); ctx.arc(x, cy - 3 * s, 3.4 * s, 0, Math.PI * 2); ctx.fill();
+      // the four points flare
+      const fl = seg(u, 0.68, 0.9);
+      if (fl > 0 && fl < 1) {
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          const px = x + Math.cos(a) * rx * 0.75, py = cy + Math.sin(a) * ry * 0.75;
+          const h = 150 * s * easeOut(fl);
+          const g = ctx.createLinearGradient(0, py, 0, py - h);
+          g.addColorStop(0, hsla(156, 100, 76, 0.75 * (1 - fl)));
+          g.addColorStop(1, hsla(156, 100, 76, 0));
+          ctx.fillStyle = g;
+          ctx.fillRect(px - 5 * s, py - h, 10 * s, h);
+        }
+      }
+      ctx.restore();
+    },
+  },
+
+  // Aegis: white feathers drift down, then six great wings of light fall out of the sky and fold shut round the spot
+  // like overlapping shields. A six-sided ward seals over them with a chime, and the wings unfold outward and upward
+  // into a fan, Aegis standing in the middle of it.
+  aegis: {
+    len: 2.6, hit: 0.64, shake: 12, wave: ["hsl(52 100% 96%)", "hsl(46 100% 72%)"],
+    body: (u, s) => base(u < 0.64 ? "guard" : settle(u, "rise", 0.78), {
+      alpha: seg(u, 0.4, 0.6),
+      dy: -(1 - easeOut(seg(u, 0.64, 0.74))) * 18 * s * seg(u, 0.4, 0.5),
+      solid: "hsl(0 0% 100%)", solidA: 1 - seg(u, 0.64, 0.88),
+    }),
+    bursts: [
+      { at: 0.64, n: 30, spd: 420, shape: "leaf", a: "hsl(0 0% 100%)", b: "hsl(46 100% 80%)", grav: 70, add: false, from: "body", dir: "out", spread: 20 },
+      { at: 0.64, n: 22, spd: 520, shape: "star", a: "hsl(46 100% 72%)", b: "hsl(190 100% 88%)", grav: 0, add: true, from: "body", dir: "out" },
+    ],
+    trickle: { rate: 18, until: 0.6, spd: 50, shape: "leaf", a: "hsl(0 0% 100%)", b: "hsl(46 90% 86%)", grav: 70, add: false, from: "sky", dir: "out", spread: 220, life: 2 },
+    back: ({ ctx, x, ground, s, u }) => {
+      const k = seg(u, 0.1, 0.4) * (1 - seg(u, 0.7, 1));
+      if (k <= 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      glow(ctx, x, ground - 70 * s, 110 * s, 150 * s, hsla(46, 100, 80, 0.35 * k), hsla(46, 100, 60, 0));
+      ctx.restore();
+    },
+    front: ({ ctx, x, ground, s, u, t }) => {
+      const fall = easeOut(seg(u, 0.06, 0.4));
+      const open = easeOut(seg(u, 0.64, 0.86));
+      const fade = 1 - seg(u, 0.78, 1);
+      if (fall <= 0 || fade <= 0) return;
+      const rootY = ground - 6 * s - (1 - fall) * 260 * s;
+      const L = 138 * s, W = 30 * s;
+      ctx.save();
+      ctx.lineJoin = "round";
+      for (const i of [2, 5, 1, 4, 0, 3]) {
+        const side = i < 3 ? -1 : 1, j = i % 3;
+        const openA = side * (0.55 + j * 0.42);
+        const shutA = side * (0.07 + j * 0.05);
+        const a = u < 0.64 ? lerp(openA * 1.3, shutA, easeInOut(fall)) : lerp(shutA, openA * 1.05, open);
+        ctx.save();
+        ctx.translate(x + side * (4 + j * 3) * s, rootY);
+        ctx.rotate(a);
+        const g = ctx.createLinearGradient(0, 0, 0, -L);
+        g.addColorStop(0, hsla(46, 100, 72, 0.9 * fade));
+        g.addColorStop(1, hsla(0, 0, 100, 0.95 * fade));
+        ctx.fillStyle = g;
+        ctx.strokeStyle = hsla(46, 100, 64, fade);
+        ctx.lineWidth = 2 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(side * W, -L * 0.45, 0, -L);
+        ctx.quadraticCurveTo(-side * W * 0.45, -L * 0.5, 0, 0);
+        ctx.fill();
+        ctx.stroke();
+        // vanes of the feather
+        ctx.strokeStyle = hsla(210, 24, 80, 0.7 * fade);
+        ctx.lineWidth = 1.2 * s;
+        for (let q = 1; q <= 5; q++) {
+          const yy = -L * (0.15 + q * 0.14);
+          ctx.beginPath();
+          ctx.moveTo(0, yy);
+          ctx.lineTo(side * W * 0.55 * Math.sin((q / 6) * Math.PI), yy + 9 * s);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // the ward that seals the folded wings
+      const seal = seg(u, 0.44, 0.64) * (1 - seg(u, 0.64, 0.76));
+      if (seal > 0) {
+        ctx.globalCompositeOperation = "lighter";
+        const cy = ground - 70 * s, r = (70 + 10 * Math.sin(t * 16)) * s;
+        ctx.strokeStyle = hsla(190, 100, 88, 0.9 * seal);
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        for (let q = 0; q <= 6; q++) {
+          const a = (q / 6) * Math.PI * 2 + Math.PI / 6;
+          const px = x + Math.cos(a) * r * 0.72, py = cy + Math.sin(a) * r;
+          if (q) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+        }
+        ctx.stroke();
+        glow(ctx, x, cy, r * 0.9, r * 1.1, hsla(52, 100, 96, 0.4 * seal), hsla(46, 100, 72, 0));
+      }
+      ctx.restore();
+    },
+  },
+
+  // Deceit Emperor: plum stage curtains sweep shut over the spot, then part under a gold spotlight on three of him,
+  // bowing side by side. The three weave through each other like a shell game; the two outer ones crack like mirrors
+  // and shatter into gold shards, and his split mask flashes over the one that was real.
+  deceit: {
+    len: 2.6, hit: 0.66, shake: 11, wave: ["hsl(44 92% 62%)", "hsl(286 42% 18%)"],
+    body: (u, s) => {
+      const sp = deceitSpread(u, s);
+      const ea = seg(u, 0.24, 0.34) * (1 - seg(u, 0.66, 0.7));
+      return base(u < 0.36 ? "crouch" : u < 0.66 ? "guard" : settle(u, "flex", 0.76), {
+        alpha: seg(u, 0.24, 0.34),
+        dx: Math.sin(seg(u, 0.36, 0.62) * Math.PI * 3) * 26 * s,
+        echo: { spread: Math.abs(sp) < 4 * s ? 4 * s : sp, alpha: ea },
+        solid: "hsl(44 92% 62%)", solidA: u < 0.66 ? 0.85 : 0.85 * (1 - seg(u, 0.66, 0.86)),
+      });
+    },
+    bursts: [
+      { at: 0.3, n: 14, spd: 260, shape: "spark", a: "hsl(44 92% 62%)", b: "hsl(40 60% 92%)", grav: 0, add: true, from: "feet", dir: "flat" },
+      { at: 0.66, n: 44, spd: 460, shape: "shard", a: "hsl(44 92% 62%)", b: "hsl(40 60% 92%)", grav: 420, add: true, from: "body", dir: "out", spread: 80 },
+      { at: 0.67, n: 16, spd: 140, shape: "smoke", a: "hsl(286 42% 22%)", b: "hsl(338 50% 30%)", grav: -60, add: false, from: "feet", dir: "up", spread: 80 },
+    ],
+    back: ({ ctx, x, ground, s, u }) => {
+      const k = seg(u, 0.2, 0.32) * (1 - seg(u, 0.72, 0.96));
+      if (k <= 0) return;
+      ctx.save();
+      ctx.fillStyle = hsla(286, 40, 6, 0.45 * k);
+      ctx.fillRect(x - 900, 0, 1800, ground + 200);
+      ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createLinearGradient(0, ground - 320 * s, 0, ground);
+      g.addColorStop(0, hsla(44, 92, 62, 0));
+      g.addColorStop(1, hsla(44, 92, 62, 0.3 * k));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - 20 * s, ground - 320 * s);
+      ctx.lineTo(x + 20 * s, ground - 320 * s);
+      ctx.lineTo(x + 140 * s, ground);
+      ctx.lineTo(x - 140 * s, ground);
+      ctx.closePath();
+      ctx.fill();
+      glow(ctx, x, ground + 2 * s, 150 * s, 18 * s, hsla(44, 92, 70, 0.5 * k), hsla(44, 92, 50, 0));
+      ctx.restore();
+    },
+    front: ({ ctx, x, ground, s, u, t }) => {
+      ctx.save();
+      // the curtains: sweeping shut, then parting
+      const cover = u < 0.22 ? easeOut(seg(u, 0, 0.12)) : 1 - easeInOut(seg(u, 0.22, 0.36));
+      const cf = 1 - seg(u, 0.7, 0.95);
+      const top = ground - 270 * s, half = 160 * s;
+      if (cf > 0) {
+        for (const side of [-1, 1]) {
+          const w = half * cover;
+          if (w <= 1) continue;
+          const x0 = side < 0 ? x - half : x + half - w;
+          ctx.fillStyle = hsla(286, 42, 18, 0.96 * cf);
+          ctx.fillRect(x0, top, w, ground - top);
+          // folds
+          for (let q = 1; q < 6; q++) {
+            ctx.fillStyle = hsla(286, 40, 10, 0.5 * cf);
+            ctx.fillRect(x0 + (w * q) / 6 - 3 * s, top, 6 * s, ground - top);
+          }
+          ctx.fillStyle = hsla(44, 92, 62, 0.9 * cf);
+          ctx.fillRect(x0, ground - 8 * s, w, 5 * s);
+        }
+        // the valance with its gold scallops
+        ctx.fillStyle = hsla(338, 60, 26, 0.96 * cf);
+        ctx.fillRect(x - half - 10 * s, top - 22 * s, half * 2 + 20 * s, 26 * s);
+        ctx.fillStyle = hsla(44, 92, 62, 0.95 * cf);
+        for (let q = 0; q < 10; q++) {
+          ctx.beginPath();
+          ctx.arc(x - half + (q + 0.5) * (half * 2) / 10, top + 4 * s, 9 * s, 0, Math.PI);
+          ctx.fill();
+        }
+      }
+      // the two false ones crack like mirrors before they shatter
+      const cr = seg(u, 0.58, 0.66);
+      if (cr > 0 && u < 0.68) {
+        const sp = Math.abs(deceitSpread(0.62, s));
+        ctx.strokeStyle = hsla(40, 60, 96, 0.95);
+        ctx.lineWidth = 1.8 * s;
+        for (const side of [-1, 1]) {
+          const cx = x + side * sp, cy = ground - 58 * s;
+          for (let q = 0; q < 6; q++) {
+            const a = q * 1.05 + side;
+            jag(ctx, cx, cy, cx + Math.cos(a) * 52 * s * cr, cy + Math.sin(a) * 62 * s * cr, 4, 6 * s, q * 3 + side * 11);
+            ctx.stroke();
+          }
+        }
+      }
+      // the split mask flashes over the true one
+      const m = seg(u, 0.66, 0.84);
+      if (m > 0 && m < 1) {
+        const mx = x, my = ground - 150 * s, sc = (1.4 + m * 1.2) * s, a = 1 - m;
+        ctx.save();
+        ctx.translate(mx, my + Math.sin(t * 6) * 2 * s);
+        ctx.scale(sc, sc);
+        ctx.beginPath(); ctx.ellipse(0, 0, 14, 18, 0, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
+        ctx.fillStyle = hsla(44, 92, 62, a); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 0, 14, 18, 0, -Math.PI / 2, Math.PI / 2); ctx.closePath();
+        ctx.fillStyle = hsla(40, 60, 92, a); ctx.fill();
+        ctx.fillStyle = hsla(286, 42, 12, a);
+        ctx.beginPath(); ctx.ellipse(-6, -3, 3.5, 1.6, -0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(6, -3, 3.5, 1.6, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = hsla(286, 42, 12, a); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    },
+  },
+
+  // Dreamweaver: the arena dims to night and a crescent moon hangs over the spot. Silver warp threads drop from it to
+  // the floor like a loom, a glowing shuttle zips back and forth weaving rows of lavender and rose from the floor up,
+  // and the woven figure is Dreamweaver; the threads snip and drift away as the god wakes.
+  dreamweaver: {
+    len: 2.6, hit: 0.66, shake: 9, wave: ["hsl(262 90% 84%)", "hsl(252 48% 22%)"],
+    body: (u, s) => base(u < 0.66 ? "float" : settle(u, "rise", 0.78), {
+      alpha: seg(u, 0.22, 0.62),
+      dy: -Math.sin(seg(u, 0.22, 0.66) * Math.PI) * 6 * s,
+      solid: "hsl(262 90% 84%)", solidA: 1 - seg(u, 0.62, 0.86),
+    }),
+    bursts: [
+      { at: 0.66, n: 30, spd: 420, shape: "star", a: "hsl(262 90% 84%)", b: "hsl(44 95% 80%)", grav: 0, add: true, from: "body", dir: "out" },
+      { at: 0.67, n: 22, spd: 220, shape: "dust", a: "hsl(330 80% 74%)", b: "hsl(262 90% 84%)", grav: -140, add: true, from: "body", dir: "up", spread: 50 },
+    ],
+    trickle: { rate: 18, until: 0.62, spd: 40, shape: "dot", a: "hsl(44 95% 80%)", b: "hsl(262 90% 84%)", grav: 0, add: true, from: "body", dir: "out", spread: 70 },
+    back: ({ ctx, x, ground, s, u }) => {
+      const k = easeOut(seg(u, 0, 0.18)) * (1 - seg(u, 0.72, 1));
+      if (k <= 0) return;
+      ctx.save();
+      ctx.fillStyle = hsla(252, 48, 8, 0.4 * k);
+      ctx.fillRect(x - 900, 0, 1800, ground + 200);
+      // the crescent moon the threads hang from
+      const cx = x, cy = ground - 236 * s, r = 26 * s, d = 14 * s;
+      const h = Math.sqrt(r * r - (d / 2) * (d / 2));
+      const phi = Math.atan2(h, d / 2);
+      ctx.globalCompositeOperation = "lighter";
+      glow(ctx, cx, cy, 70 * s, 70 * s, hsla(44, 95, 80, 0.35 * k), hsla(262, 60, 40, 0));
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = hsla(44, 95, 80, 0.95 * k);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, phi, Math.PI * 2 - phi);
+      ctx.arc(cx + d, cy, r, Math.PI + phi, Math.PI - phi, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    },
+    front: ({ ctx, x, ground, s, u, t }) => {
+      const drop = easeOut(seg(u, 0.06, 0.24));
+      const fade = 1 - seg(u, 0.66, 0.88);
+      if (drop <= 0 || fade <= 0) return;
+      const lift = easeIn(seg(u, 0.66, 0.9)) * 50 * s;
+      const top = ground - 220 * s, half = 54 * s, n = 9;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      // the warp: silver threads from the moon to the floor
+      ctx.strokeStyle = hsla(220, 40, 90, 0.5 * fade);
+      ctx.lineWidth = 1.2 * s;
+      for (let i = 0; i < n; i++) {
+        const tx = x - half + (i / (n - 1)) * half * 2;
+        ctx.beginPath();
+        ctx.moveTo(x + (tx - x) * 0.15, top - lift);
+        ctx.lineTo(tx, top + (ground - top) * drop - lift);
+        ctx.stroke();
+      }
+      // the weft, woven from the floor up, over and under the warp
+      const woven = easeInOut(seg(u, 0.22, 0.62));
+      const rowH = 7 * s, rows = Math.floor((woven * 128 * s) / rowH);
+      ctx.lineWidth = 3 * s;
+      for (let r = 0; r < rows; r++) {
+        const ry = ground - 4 * s - r * rowH - lift;
+        ctx.strokeStyle = r % 2 ? hsla(330, 80, 74, 0.5 * fade) : hsla(262, 90, 84, 0.55 * fade);
+        for (let i = (r % 2); i < n - 1; i += 2) {
+          const x0 = x - half + (i / (n - 1)) * half * 2;
+          const x1 = x - half + ((i + 1) / (n - 1)) * half * 2;
+          ctx.beginPath();
+          ctx.moveTo(x0, ry);
+          ctx.quadraticCurveTo((x0 + x1) / 2, ry - 2 * s, x1, ry);
+          ctx.stroke();
+        }
+      }
+      // the shuttle at the row being woven
+      if (u > 0.22 && u < 0.64) {
+        const sy = ground - 4 * s - rows * rowH;
+        const sx = x + Math.sin(t * 15) * half;
+        glow(ctx, sx, sy, 16 * s, 8 * s, hsla(44, 95, 86, 0.9), hsla(262, 90, 70, 0));
+        ctx.fillStyle = hsla(44, 95, 90, 1);
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 9 * s, 3 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+  },
   // Nihil: the sky cracks, a rift tears open, two white eyes look out of it, then the god sinks out of the tear
   // with its hands behind its back while black tendrils lash the floor, and the arena flinches when it settles.
   nihil: {

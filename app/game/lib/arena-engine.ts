@@ -2386,7 +2386,7 @@ function stepIntro(g: Game, dt: number) {
     if (u1 < 0) continue;
     if (u0 >= 1) { if (!pre) smoothPose(f, idlePose(f, it.t), dt, 8); continue; }
     const crossed = (at: number) => u0 <= at && u1 > at;
-    smoothPose(f, introPose(f.def, sp.body(clamp(u1, 0, 1), f.scale).pose), dt, 14);
+    smoothPose(f, introPose(f.def, sp.body(clamp(u1, 0, 1), f.scale, f.facing).pose), dt, 14);
     for (const b of sp.bursts) if (crossed(b.at)) introBurst(g, f, b, b.n);
     const tr = sp.trickle;
     if (tr && u1 < tr.until && Math.random() < dt * tr.rate) introBurst(g, f, { ...tr, at: 0, n: 1 }, 1);
@@ -6112,7 +6112,7 @@ function nameCards(g: Game): NameCard[] {
 function drawIntroFighter(ctx: CanvasRenderingContext2D, g: Game, f: Fighter) {
   const u = introU(g, f);
   if (u <= 0) return;
-  const b = introOf(f.def).body(Math.min(1, u), f.scale);
+  const b = introOf(f.def).body(Math.min(1, u), f.scale, f.facing);
   const echoing = !!b.echo && b.echo.alpha > 0.01;
   if (b.alpha <= 0.001 && !echoing) return;
   const s = f.scale;
@@ -6152,7 +6152,7 @@ function drawIntroLayer(ctx: CanvasRenderingContext2D, g: Game, f: Fighter, whic
   const draw = sp[which];
   if (!draw) return;
   ctx.save();
-  draw({ ctx, x: f.x, y: f.y, ground: GROUND, s: f.scale, u, t: g.intro.t - f.spawnAt, face: f.facing, body: sp.body(u, f.scale) });
+  draw({ ctx, x: f.x, y: f.y, ground: GROUND, s: f.scale, u, t: g.intro.t - f.spawnAt, face: f.facing, body: sp.body(u, f.scale, f.facing) });
   ctx.restore();
 }
 
