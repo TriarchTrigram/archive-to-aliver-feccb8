@@ -6,6 +6,7 @@ import { NIHIL, NIHIL_ROSTER_ID } from "./nihil";
 import { AEGIS, AEGIS_ROSTER_ID } from "./aegis";
 import { DREAMWEAVER, DREAMWEAVER_ROSTER_ID } from "./dreamweaver";
 import { DECEIT_EMPEROR, DECEIT_ROSTER_ID } from "./deceit-emperor";
+import { PRIMARY, PRIMARY_ROSTER_ID } from "./primary";
 import {
   OWN_BURSTS, OWN_GLYPHS, OWN_MOTIONS, OWN_TRAILS, designLook,
   type OwnBurst, type OwnGlyph, type OwnMotion, type OwnTrail, type PShape,
@@ -109,7 +110,7 @@ export type Move = {
 };
 
 /** A Story boss's own body design, drawn by the engine on top of the stickman. */
-export type BossDesign = import("./celestial").CelestialId | "aegis" | "antimatter" | "maelstrom" | "magmaw" | "everwinter" | "riftmaker" | "hollow" | "blacksun" | "axiom" | "lanternmaw" | "sporemother" | "mnemovore" | "dustmoth" | "somnarch" | "hush" | "elderdark" | "perihelion" | "asterion" | "carina" | "vela" | "aeon" | "orogen" | "gnarlroot" | "ambrel" | "coilvast" | "anvilheart" | "primeva" | "zenith" | "tetrael" | "carnael" | "zenaeon" | "vinculum" | "obolus" | "campanel" | "ignifer" | "pentarch" | "nihil" | "dreamweaver" | "deceit";
+export type BossDesign = import("./celestial").CelestialId | "aegis" | "antimatter" | "maelstrom" | "magmaw" | "everwinter" | "riftmaker" | "hollow" | "blacksun" | "axiom" | "lanternmaw" | "sporemother" | "mnemovore" | "dustmoth" | "somnarch" | "hush" | "elderdark" | "perihelion" | "asterion" | "carina" | "vela" | "aeon" | "orogen" | "gnarlroot" | "ambrel" | "coilvast" | "anvilheart" | "primeva" | "zenith" | "tetrael" | "carnael" | "zenaeon" | "vinculum" | "obolus" | "campanel" | "ignifer" | "pentarch" | "nihil" | "dreamweaver" | "deceit" | "primary";
 
 export type FighterDef = {
   id: Power;
@@ -1469,6 +1470,7 @@ export function defOf(id: RosterId): FighterDef {
   if (id === AEGIS_ROSTER_ID) return AEGIS;
   if (id === DREAMWEAVER_ROSTER_ID) return DREAMWEAVER;
   if (id === DECEIT_ROSTER_ID) return DECEIT_EMPEROR;
+  if (id === PRIMARY_ROSTER_ID) return PRIMARY;
   let d = hybridCache.get(id);
   if (!d) {
     const mine = parseCustomKey(id);

@@ -39,6 +39,10 @@ Nobody signs in; there is no `/app` area.
 - Deceit Emperor (`deceit-emperor.ts`) is never summoned by name: a faint golden key in the arena sky
   (`app/game/components/deceit-riddles.tsx`) opens four riddles; answering them unlocks him through the
   same unlock helper (save key `npc-arena-deceit`). After that the key offers a fight against him.
+- Primary (`primary.ts`, 75 moves) is called by starting a Free-for-all with Magneto, Hydro and Electro or Lux
+  (`primaryCallers`); those three fight it, and a win unlocks it (save key `npc-arena-primary`). After that a
+  "Call Primary" button replaces the automatic call. Its phases swap arsenals (Red, Yellow, Blue, then all 75)
+  through the Form `replace` flag in the engine's `startForm`.
 - Still to move: the Hang out page. Its top-bar link returns when that page does.
 - Rule from the original: append story chapters, never reorder them; saves index by chapter position.
 Everything below this section is Stencil's platform documentation.

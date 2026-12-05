@@ -3241,6 +3241,76 @@ export const BOSS_INTROS: Record<BossDesign, IntroSpec> = {
     },
   },
 
+  // Primary: three orbs, red, yellow and blue, streak in from three corners of the sky, each trailing its own colour,
+  // and circle the spot on a tightening spiral. They collide in a white flash; three tilted halos snap open round the
+  // flash, and Primary stands up out of it as the halos spin down and fade.
+  primary: {
+    len: 2.6, hit: 0.6, shake: 13, wave: ["hsl(0 0% 100%)", "hsl(48 100% 58%)"],
+    body: (u, s) => base(u < 0.6 ? "crouch" : settle(u, "rise", 0.76), {
+      alpha: seg(u, 0.56, 0.64),
+      sy: u < 0.6 ? 0.8 : lerp(0.8, 1, easeOut(seg(u, 0.6, 0.72))),
+      solid: "hsl(0 0% 100%)", solidA: 1 - seg(u, 0.62, 0.86),
+    }),
+    bursts: [
+      { at: 0.6, n: 18, spd: 560, shape: "ember", a: "hsl(356 88% 58%)", b: "hsl(14 100% 62%)", grav: 0, add: true, from: "body", dir: "out" },
+      { at: 0.6, n: 18, spd: 520, shape: "star", a: "hsl(48 100% 60%)", b: "hsl(40 100% 78%)", grav: 0, add: true, from: "body", dir: "out" },
+      { at: 0.6, n: 18, spd: 480, shape: "shard", a: "hsl(218 92% 60%)", b: "hsl(228 80% 76%)", grav: 0, add: true, from: "body", dir: "out" },
+      { at: 0.61, n: 24, spd: 640, shape: "spark", a: "hsl(0 0% 100%)", b: "hsl(48 100% 80%)", grav: 0, add: true, from: "feet", dir: "flat" },
+    ],
+    back: ({ ctx, x, ground, s, u }) => {
+      const k = seg(u, 0.5, 0.6) * (1 - seg(u, 0.66, 0.9));
+      if (k <= 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      glow(ctx, x, ground - 64 * s, 150 * s, 170 * s, hsla(0, 0, 100, 0.55 * k), hsla(0, 0, 100, 0));
+      ctx.restore();
+    },
+    front: ({ ctx, x, ground, s, u, t }) => {
+      const cols: [number, number, number][] = [[356, 88, 56], [48, 100, 58], [218, 92, 58]];
+      const cy = ground - 64 * s;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      // the three orbs: in from the sky, then a tightening spiral, meeting at the hit
+      const fly = seg(u, 0.02, 0.6);
+      if (fly < 1) {
+        for (let i = 0; i < 3; i++) {
+          const [h, sat, l] = cols[i]!;
+          for (let q = 6; q >= 0; q--) {
+            const k = Math.max(0, fly - q * 0.018);
+            const turn = (i * Math.PI * 2) / 3 + k * Math.PI * 3.2;
+            const r = lerp(420, 0, easeOut(k) * 0.55 + k * 0.45) * s;
+            const px = x + Math.cos(turn) * r, py = cy + Math.sin(turn) * r * 0.55 - (1 - easeOut(seg(k, 0, 0.35))) * 200 * s;
+            const a = (q === 0 ? 0.95 : 0.4 * (1 - q / 7)) * seg(u, 0.02, 0.1);
+            glow(ctx, px, py, (q === 0 ? 20 : 12) * s, (q === 0 ? 20 : 12) * s, hsla(h, sat, l + 14, a), hsla(h, sat, l, 0));
+            if (q === 0) {
+              ctx.fillStyle = hsla(h, sat, l + 20, a);
+              ctx.beginPath(); ctx.arc(px, py, 6 * s, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+      }
+      // the three halos snap open round the flash and spin down
+      const open = easeOut(seg(u, 0.6, 0.7));
+      const fade = 1 - seg(u, 0.8, 1);
+      if (open > 0 && fade > 0) {
+        for (let i = 0; i < 3; i++) {
+          const [h, sat, l] = cols[i]!;
+          const tilt = [0.5, -0.5, 1.35][i]! + t * (1 - seg(u, 0.6, 1)) * 3 * (i % 2 ? -1 : 1);
+          ctx.save();
+          ctx.translate(x, cy);
+          ctx.rotate(tilt);
+          ctx.strokeStyle = hsla(h, sat, l + 10, 0.9 * fade);
+          ctx.lineWidth = 3.5 * s;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, lerp(20, 82 + i * 6, open) * s, lerp(6, 22, open) * s, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    },
+  },
+
   // Deceit Emperor: plum stage curtains sweep shut over the spot, then part under a gold spotlight on three of him,
   // bowing side by side. The three weave through each other like a shell game; the two outer ones crack like mirrors
   // and shatter into gold shards, and his split mask flashes over the one that was real.

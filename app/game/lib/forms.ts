@@ -28,6 +28,8 @@ export type Form = {
   regen?: number; dodge?: number; drain?: number; guard?: number;
   /** The new moves it fights with on top of its own. */
   moves: Move[];
+  /** The form fights with `moves` alone instead of adding them to its own (Primary swaps one arsenal for the next). */
+  replace?: boolean;
   /** A Story boss's phase number (2, 3 or 4); see BOSS_PHASES in bosses.ts. */
   step?: number;
   /** Overrides the generic kind name (e.g. "Nightmare Mode") with this fighter's own, in the badge and the cutscene shout. */

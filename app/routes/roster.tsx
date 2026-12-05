@@ -4,8 +4,9 @@ import { PENTARCH } from "~/game/lib/pentarch";
 import { usePentarch } from "~/game/lib/pentarch-weapons";
 import { NIHIL } from "~/game/lib/nihil";
 import { AEGIS } from "~/game/lib/aegis";
-import { useAegis, useDeceitEmperor, useDreamweaver } from "~/game/lib/aegis-unlock";
+import { useAegis, useDeceitEmperor, useDreamweaver, usePrimary } from "~/game/lib/aegis-unlock";
 import { DECEIT_EMPEROR } from "~/game/lib/deceit-emperor";
+import { PRIMARY } from "~/game/lib/primary";
 import { DREAMWEAVER } from "~/game/lib/dreamweaver";
 import { useNihil } from "~/game/lib/nihil-unlock";
 import { Link } from "react-router";
@@ -254,6 +255,8 @@ export default function Roster() {
   const dreamweaverIn = dev || dreamweaverUnlocked;
   const deceitUnlocked = useDeceitEmperor();
   const deceitIn = dev || deceitUnlocked;
+  const primaryUnlocked = usePrimary();
+  const primaryIn = dev || primaryUnlocked;
   useEffect(
     () => setBeaten(bossesBeaten(dev ? allCleared() : loadProgress().cleared, dev ? [] : devUnlocks.bosses)),
     [dev, devUnlocks.bosses],
@@ -424,7 +427,7 @@ export default function Roster() {
         <HiddenWeapon weapon="scepter" className="absolute -bottom-9 right-0" />
         <SectionHeading
           title={<Text id="roster.sectionBosses" />}
-          action={<Text id="roster.bossCount" vars={{ count: beaten.length + (zenithIn ? 1 : 0) + (pentarchIn ? 1 : 0) + (nihilIn ? 1 : 0) + (aegisIn ? 1 : 0) + (dreamweaverIn ? 1 : 0) + (deceitIn ? 1 : 0) }} className="text-sm text-muted-foreground tabular-nums" />}
+          action={<Text id="roster.bossCount" vars={{ count: beaten.length + (zenithIn ? 1 : 0) + (pentarchIn ? 1 : 0) + (nihilIn ? 1 : 0) + (aegisIn ? 1 : 0) + (dreamweaverIn ? 1 : 0) + (deceitIn ? 1 : 0) + (primaryIn ? 1 : 0) }} className="text-sm text-muted-foreground tabular-nums" />}
         />
         <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {(Object.keys(BOSSES) as BossId[]).map((id) => {
@@ -501,6 +504,18 @@ export default function Roster() {
                 <PanelBody className="flex flex-col gap-3">
                   <Text id="arena.deceit.eyebrow" as="h3" className="font-display text-xl text-foreground" />
                   <Text id="roster.bossLocked.bodyDeceit" as="p" className="text-sm text-foreground-secondary" />
+                  <Button asChild variant="outline" size="sm" className="self-start"><Link to="/"><Text id="roster.cta" /></Link></Button>
+                </PanelBody>
+              </Panel>
+            )}
+          </li>
+          <li key="primary" data-roster-primary>
+            {primaryIn ? <FighterCard fighter={PRIMARY} index={null} /> : (
+              <Panel className="h-full overflow-hidden">
+                <div className="border-b-2 border-border-subtle bg-background-secondary"><FighterPortrait def={PRIMARY} locked /></div>
+                <PanelBody className="flex flex-col gap-3">
+                  <Text id="arena.primary.eyebrow" as="h3" className="font-display text-xl text-foreground" />
+                  <Text id="roster.bossLocked.bodyPrimary" as="p" className="text-sm text-foreground-secondary" />
                   <Button asChild variant="outline" size="sm" className="self-start"><Link to="/"><Text id="roster.cta" /></Link></Button>
                 </PanelBody>
               </Panel>

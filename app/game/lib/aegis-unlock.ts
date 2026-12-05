@@ -58,3 +58,9 @@ export function typedArenaGod(buffer: string): ArenaGod | null {
   if (name.endsWith("dreamweaver")) return "dreamweaver";
   return null;
 }
+
+/** Primary answers Magneto, Hydro and Electro (or Lux) in a Free-for-all; beating it adds it to the roster. */
+export const PRIMARY_SAVE_KEY = "npc-arena-primary";
+const primary = godUnlock(PRIMARY_SAVE_KEY);
+export const recordPrimaryVictory = primary.recordVictory;
+export const usePrimary = primary.useUnlocked;
