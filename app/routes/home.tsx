@@ -35,7 +35,7 @@ import { FusionSheet } from "~/game/components/fusion-sheet";
 import { FighterDot } from "~/game/components/fighter-dot";
 import { W, H, TEAM_COLORS, newGame, step, drawScene, playerInput, pressPlayer, clearPlayerInput, type PlayerPress, buildBackdrop, buildMindscapeBackdrop, setPreFightWords, type Game, type FeedItem } from "~/game/lib/arena-engine";
 import { arenaSound } from "~/game/lib/arena-sound";
-import { arenaMusic, bossDuelTheme, chapterTheme, titleThemeFor, type DuelBoss, type MusicTheme, type TitleVersion } from "~/game/lib/arena-music";
+import { arenaMusic, bossDuelTheme, chapterTheme, isGodTheme, titleThemeFor, type DuelBoss, type GodTheme, type MusicTheme, type TitleVersion } from "~/game/lib/arena-music";
 import { MusicControl } from "~/game/components/music-control";
 import { drawBracket, recordWinner, nextMatch, champion, progress, started, entrants, type Bracket, type Format, type MatchRef } from "~/game/lib/bracket";
 import { BracketView, type TeamEntry } from "~/game/components/bracket-view";
@@ -75,9 +75,10 @@ const MAX_PICKS = 16;
 /** A team's place in the bracket; its number is its colour and name. */
 const teamId = (i: number): RosterId => `team${i}`;
 const teamIndex = (id: RosterId) => Number(id.slice(4));
-/** A picked boss's music in a Duel: a Story boss by the chapter it rules, Zenith by its own theme; null for anyone else. */
+/** A picked boss's music in a Duel: a Story boss by the chapter it rules, Zenith and the gods by their own themes; null for anyone else. */
 const duelBossOf = (id: RosterId): DuelBoss | null => {
   if (id === ZENITH_ROSTER_ID) return "zenith";
+  if (id.startsWith("secret:") && isGodTheme(id.slice(7))) return id.slice(7) as GodTheme;
   if (!id.startsWith("boss:")) return null;
   const ch = CHAPTERS.findIndex((c) => c.stages[c.stages.length - 1]?.boss === id.slice(5));
   return ch >= 0 && ch !== ZENITH_CH ? ch : null;
@@ -183,6 +184,8 @@ function Home() {
   // `secretBoss` says which secret boss the fight on screen is.
   const pentarchSave = usePentarch();
   const [secretBoss, setSecretBoss] = useState<"zenith" | "pentarch" | "aegis" | "dreamweaver" | "deceit" | "primary">("zenith");
+  /** The god in the fight on screen (Nihil, the Pentarch, Aegis, Dreamweaver, Deceit Emperor or Primary), whose theme plays. */
+  const [fightGod, setFightGod] = useState<GodTheme | null>(null);
   const aegisIn = useAegis();
   const dreamweaverIn = useDreamweaver();
   const deceitIn = useDeceitEmperor();
@@ -321,8 +324,10 @@ function Home() {
   const duelTheme: MusicTheme | null = duelBosses.length === 2 && duelBosses[0] != null && duelBosses[1] != null ? bossDuelTheme(duelBosses[0], duelBosses[1]) : null;
   useEffect(() => {
     // the credits roll to the 4-way mix of the title theme
-    if (screen !== "free") arenaMusic.play(credits ? "titleMix" : screen === "title" ? titleThemeFor(titleVersion) : (secret && secretBoss === "zenith") || (storyish && chapter === ZENITH_CH) ? "zenith" : storyish && isLegacy(chapter) ? "legacy" : storyish ? chapterTheme(chapter) : duelTheme ?? "battle");
-  }, [screen, mode, chapter, secret, secretBoss, duelTheme, titleVersion, credits]);
+    // a god summoned to the arena brings its own theme; in any other fight a god plays its theme unless two bosses
+    // meet in a Duel, which have their mash-up
+    if (screen !== "free") arenaMusic.play(credits ? "titleMix" : screen === "title" ? titleThemeFor(titleVersion) : (secret && secretBoss === "zenith") || (storyish && chapter === ZENITH_CH) ? "zenith" : storyish && isLegacy(chapter) ? "legacy" : storyish ? chapterTheme(chapter) : secret ? secretBoss : duelTheme ?? fightGod ?? "battle");
+  }, [screen, mode, chapter, secret, secretBoss, duelTheme, fightGod, titleVersion, credits]);
   useEffect(() => () => arenaMusic.play(null), []);
   const musicControl = <MusicControl volume={musicVolume} muted={musicMuted} onVolume={changeMusicVolume} onToggle={toggleMusic}
     {...(screen === "title" ? { titleVersion, onTitleVersion: (version: TitleVersion) => {
@@ -671,6 +676,7 @@ function Home() {
     // Zenith's Summoner Mode calls back the bosses this browser has beaten
     setZenithThralls(bossesBeaten(dev ? allCleared() : clearedAll, dev ? [] : devUnlocks.bosses));
     gameRef.current = g;
+    setFightGod(g.fighters.map((f) => f.def.boss).find(isGodTheme) ?? null);
     setResult(null);
     setSnap(readSnap(g));
     setStatus("running");
@@ -733,6 +739,7 @@ function Home() {
     setResult(null);
     setFallout(null);
     setSnap({ alive: [], feed: [] });
+    setFightGod(null);
     setStatus("ready");
   };
 

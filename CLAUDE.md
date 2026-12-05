@@ -50,6 +50,9 @@ Nobody signs in; there is no `/app` area.
   engine's own fighters (held poses via the exported `rig`) plus painted props; the roll lists the pair, the fighters
   and every Story book's bosses. Pictures 1 to 4 were the builder's own picks: Nova and Pyro peace signs, Volt and
   Electro eating burgers by a wall, Zenith and Carnael back to back in sunglasses, Nihil and Aegis as a yin-yang.
+- Music is synthesised live in `app/game/lib/arena-music.ts` (no audio files). Nihil, the Pentarch, Aegis, Dreamweaver,
+  Deceit Emperor and Primary each have a theme (`GOD_SONGS`): it plays in any non-Story fight they are in, and a Duel of
+  two bosses gets a mash-up of both themes.
 - Still to move: the Hang out page. Its top-bar link returns when that page does.
 - Rule from the original: append story chapters, never reorder them; saves index by chapter position.
 Everything below this section is Stencil's platform documentation.

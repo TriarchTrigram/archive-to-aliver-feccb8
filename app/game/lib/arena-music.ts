@@ -1,5 +1,6 @@
 // Looping theme music, synthesised live with Web Audio like the sound effects (no audio files):
-// a title theme, a battle theme, the secret boss Zenith's own theme, one theme per Story chapter, and a theme of its
+// a title theme, a battle theme, the secret boss Zenith's own theme, one theme each for the six gods (Nihil, the Pentarch,
+// Aegis, Dreamweaver, the Deceit Emperor and Primary, see GOD_SONGS), one theme per Story chapter, and a theme of its
 // own for every pair of bosses that meet in a Duel (built from both bosses' themes, see duelSong).
 // It plays through the sound effects' audio graph (`arenaSound.output`) on a bus of its own,
 // so music has its own volume and mute, saved in localStorage under `npc-arena-music`.
@@ -16,6 +17,7 @@ export type MusicTheme =
   | "battle"
   | "zenith"
   | "legacy"
+  | GodTheme
   | `chapter${number}`
   | `duel:${string}`;
 export type MusicPrefs = { volume: number; muted: boolean; titleVersion: TitleVersion };
@@ -1031,11 +1033,219 @@ const CHAPTER_SONGS: Song[] = [
   }),
 ];
 
+/** The gods with a theme of their own: it plays whenever one of them is in the fight on screen. */
+export const GOD_THEMES = ["nihil", "pentarch", "aegis", "dreamweaver", "deceit", "primary"] as const;
+export type GodTheme = (typeof GOD_THEMES)[number];
+export function isGodTheme(value: unknown): value is GodTheme {
+  return typeof value === "string" && (GOD_THEMES as readonly string[]).includes(value);
+}
+
+const PRIMARY_SONG = song({
+  // Primary: the Threefold God. Fast and relentless, the chords leap between three keys a third apart (C, Ab and E,
+  // one per colour), and three voices play its lead at once: a square (red), a sawtooth (yellow), a plucked string (blue).
+  bpm: 156,
+  pad: ["C3 Eb3 G3", "Ab2 C3 Eb3", "E3 G3 B3", "C3 E3 G3", "Ab2 B2 Eb3", "E3 G#3 B3", "F3 Ab3 C4", "G3 B3 D4"],
+  padWave: "sawtooth",
+  padCut: 1300,
+  padAttack: 0.06,
+  bass: ["C2", "Ab1", "E2", "C2", "Ab1", "E2", "F1", "G1"],
+  bassPat: "x.xox.xox.xox.xo",
+  bassMax: 2,
+  bassCut: 700,
+  lead: [
+    "G4 - C5 - Eb5 - G5 -",
+    "Ab5 - G5 - Eb5 - C5 -",
+    "B4 - E5 - G5 - B5 -",
+    "C6 - B5 - G5 - E5 -",
+    "Eb5 - Ab5 - B5 - Eb6 -",
+    "E6 - - B5 G#5 - E5 -",
+    "F5 - Ab5 - C6 - Ab5 F5",
+    "G5 - B5 - D6 - - -",
+  ],
+  leadWave: "square",
+  leadVol: 0.1,
+  arp: null,
+  kick: "x...x...x...x...",
+  snare: "....x.......x...",
+  hat: "x.x.x.x.x.x.x.x.",
+  fill: { kick: "x...x...x.x.x.x.", snare: "....x...x.x.xxxx" },
+  drums: 1,
+});
+
+const GOD_SONGS: Record<GodTheme, Song> = {
+  // Nihil: the god beyond the rift. Almost nothing: slow C phrygian chords that swell out of silence, one low note
+  // under each bar, a lead that falls away into the dark, a far-off bell, and a last chord left hanging unresolved.
+  nihil: song({
+    bpm: 76,
+    pad: ["C3 Eb3 G3", "Db3 F3 Ab3", "C3 Eb3 G3", "Gb2 Bb2 Db3", "Ab2 C3 Eb3", "Db3 F3 Ab3", "Bb2 Db3 F3", "C3 Eb3 Gb3"],
+    padWave: "triangle",
+    padCut: 600,
+    padAttack: 1,
+    bass: ["C2", "Db2", "C2", "Gb1", "Ab1", "Db2", "Bb1", "C2"],
+    bassPat: "x...............",
+    bassMax: 16,
+    bassCut: 300,
+    lead: [
+      "G5 - - - . . Eb5 -",
+      "Db5 - - - - - . .",
+      "C5 - Eb5 - G5 - C6 -",
+      "Bb5 - - - Gb5 - - -",
+      "Eb5 - - - . . C5 -",
+      "Ab4 - - - F4 - - -",
+      "Db5 - C5 - Bb4 - Db5 -",
+      "C5 - - - - - . .",
+    ],
+    leadWave: "triangle",
+    leadVol: 0.12,
+    arp: "3.......1.......",
+    kick: "x.........x.....",
+    snare: "................",
+    hat: "................",
+    fill: { kick: "x.........x.x.x.", snare: "............x..x" },
+    drums: 0.9,
+  }),
+  // The Pentarch: a gentleman warlord with five weapons. A stately G minor court march, harpsichord-like plucked lead
+  // whose runs are five notes long (the minor pentatonic, one note per weapon), square chords and crisp drums.
+  pentarch: song({
+    bpm: 112,
+    pad: ["G3 Bb3 D4", "Eb3 G3 Bb3", "C3 Eb3 G3", "D3 F#3 A3", "G3 Bb3 D4", "F3 A3 C4", "Eb3 G3 Bb3", "D3 F#3 A3"],
+    padWave: "square",
+    padCut: 900,
+    padAttack: 0.25,
+    bass: ["G1", "Eb2", "C2", "D2", "G1", "F1", "Eb2", "D2"],
+    bassPat: "x...x...x...x.o.",
+    bassMax: 4,
+    bassCut: 520,
+    lead: [
+      "G4 Bb4 C5 D5 F5 - D5 -",
+      "Eb5 - D5 C5 Bb4 - G4 -",
+      "C5 - Eb5 - G4 - C5 Bb4",
+      "A4 - F#4 - D4 - . .",
+      "G4 Bb4 C5 D5 F5 - G5 -",
+      "F5 - C5 - A4 - F4 -",
+      "G4 - Bb4 - Eb5 - D5 C5",
+      "D5 - - - F#4 - . .",
+    ],
+    leadWave: "square",
+    leadVol: 0.15,
+    leadInstrument: "guitar",
+    arp: "0.1.2.1.0.1.2.1.",
+    kick: "x.......x.......",
+    snare: "....x.......x.x.",
+    hat: "x.x.x.x.x.x.x.x.",
+    fill: { kick: "x.......x...x...", snare: "....x...x.x.xxxx" },
+    drums: 0.7,
+  }),
+  // Aegis: the Unbroken Ward. A noble Eb major hymn, a bowed violin lead that climbs to the top of the shield,
+  // warm wide chords and a steady beat like a shield wall holding.
+  aegis: song({
+    bpm: 100,
+    pad: ["Eb3 G3 Bb3", "Bb2 D3 F3", "C3 Eb3 G3", "Ab2 C3 Eb3", "Eb3 G3 Bb3", "Ab2 C3 Eb3", "F3 Ab3 C4", "Bb2 D3 F3"],
+    padWave: "sawtooth",
+    padCut: 1200,
+    padAttack: 0.5,
+    bass: ["Eb2", "Bb1", "C2", "Ab1", "Eb2", "Ab1", "F2", "Bb1"],
+    bassPat: "x.......x...x...",
+    bassMax: 8,
+    bassCut: 460,
+    lead: [
+      "Bb4 - - - Eb5 - G5 -",
+      "F5 - - - D5 - Bb4 -",
+      "C5 - Eb5 - G5 - C6 -",
+      "Bb5 - Ab5 - G5 - Eb5 -",
+      "G5 - - - Bb5 - Eb6 -",
+      "C6 - - - Ab5 - Eb5 -",
+      "F5 - Ab5 - C6 - Bb5 Ab5",
+      "G5 - - - F5 - - -",
+    ],
+    leadWave: "sawtooth",
+    leadVol: 0.15,
+    leadInstrument: "violin",
+    arp: "0...2...1...3...",
+    kick: "x.......x.......",
+    snare: "....x.......x...",
+    hat: "..x...x...x...x.",
+    fill: { kick: "x...x...x...x...", snare: "....x...x...xxxx" },
+    drums: 0.7,
+  }),
+  // Dreamweaver: the Loom of Sleep. A slow A lydian drift on soft four-note chords, a piano lead like a music box,
+  // an arpeggio that spins like thread on a loom, and drums so quiet they barely wake.
+  dreamweaver: song({
+    bpm: 84,
+    pad: ["A3 C#4 E4 G#4", "B3 D#4 F#4 A4", "F#3 A3 C#4 E4", "D3 F#3 A3 C#4", "A3 C#4 E4 G#4", "G3 B3 D4 F#4", "F3 A3 C4 E4", "E3 G#3 B3 D4"],
+    padWave: "triangle",
+    padCut: 1600,
+    padAttack: 1,
+    bass: ["A1", "B1", "F#1", "D2", "A1", "G1", "F1", "E1"],
+    bassPat: "x...............",
+    bassMax: 16,
+    bassCut: 380,
+    lead: [
+      "E5 - - - C#5 - D#5 -",
+      "F#5 - - - - - D#5 -",
+      "C#5 - E5 - A5 - G#5 -",
+      "F#5 - - - C#5 - - -",
+      "E5 - G#5 - B5 - C#6 -",
+      "B5 - - - F#5 - D5 -",
+      "C5 - E5 - A5 - G#5 E5",
+      "G#5 - - - - - . .",
+    ],
+    leadWave: "triangle",
+    leadVol: 0.15,
+    leadInstrument: "piano",
+    arp: "0123321001233210",
+    kick: "x...............",
+    snare: "................",
+    hat: "......x.......x.",
+    fill: { kick: "x.......x.......", snare: "............x.x." },
+    drums: 0.3,
+  }),
+  // Deceit Emperor: the Crown of Lies. A sly D minor tango, a habanera bass, a sneaking staccato lead that slides
+  // a half step before every move, and a last bar that smiles in D major before the minor comes straight back.
+  deceit: song({
+    bpm: 116,
+    pad: ["D3 F3 A3", "D3 F3 A3", "G3 Bb3 D4", "A3 C#4 E4", "D3 F3 A3", "Bb2 D3 F3", "E3 G3 Bb3", "D3 F#3 A3"],
+    padWave: "square",
+    padCut: 800,
+    padAttack: 0.05,
+    bass: ["D2", "D2", "G1", "A1", "D2", "Bb1", "E2", "D2"],
+    bassPat: "x..xx...x..xx...",
+    bassMax: 3,
+    bassCut: 560,
+    lead: [
+      "A4 . . Bb4 A4 . F4 .",
+      "D5 - C#5 D5 E5 - F5 .",
+      "G5 . F5 . E5 . D5 Bb4",
+      "A4 - - - C#5 . E5 .",
+      "A5 . . Bb5 A5 . F5 .",
+      "D6 - C#6 D6 Bb5 - F5 .",
+      "E5 . G5 . Bb5 . C#6 .",
+      "D6 - - - F#5 . A5 .",
+    ],
+    leadWave: "square",
+    leadVol: 0.06,
+    arp: null,
+    kick: "x..x....x..x....",
+    snare: "....x.......x...",
+    hat: "..x...x...x...x.",
+    fill: { kick: "x..x....x..x....", snare: "....x...x.x.x.xx" },
+    drums: 0.75,
+  }),
+  primary: {
+    ...PRIMARY_SONG,
+    layers: [
+      { padWave: "sawtooth", padCut: 1300, padAttack: 0.06, leadWave: "sawtooth", leadVol: 0.09, arp: "0.1.2.3.0.1.2.3." },
+      { padWave: "sawtooth", padCut: 1300, padAttack: 0.06, leadWave: "triangle", leadVol: 0.2, leadInstrument: "guitar", arp: null },
+    ],
+  },
+};
+
 /** The theme for a Story chapter (0-based). */
 export const chapterTheme = (ch: number): MusicTheme => `chapter${Math.max(0, Math.min(CHAPTER_SONGS.length - 1, ch)) + 1}`;
-/** A boss in a Duel, by its Story chapter (0-based), or Zenith, whose theme is its own. */
-export type DuelBoss = number | "zenith";
-const bossSong = (b: DuelBoss): Song => (b === "zenith" ? SONGS.zenith : CHAPTER_SONGS[b] ?? SONGS.battle);
+/** A boss in a Duel, by its Story chapter (0-based), or Zenith or a god, whose theme is its own. */
+export type DuelBoss = number | "zenith" | GodTheme;
+const bossSong = (b: DuelBoss): Song =>
+  b === "zenith" ? SONGS.zenith : typeof b === "string" ? GOD_SONGS[b] : CHAPTER_SONGS[b] ?? SONGS.battle;
 const bossTag = (b: DuelBoss) => (b === "zenith" ? "z" : String(b));
 
 /** The theme for two bosses meeting in a Duel. The same pair gets the same song whichever was picked first. */
@@ -1099,7 +1309,7 @@ function duelSong(xs: DuelBoss, ys: DuelBoss): Song {
       pad.push(p.sg.pad[bar].map((m) => m + p.by));
       bass.push(p.sg.bass[bar] + p.by);
       leadBars.push(p.sg.lead[bar].map((h) => ({ ...h, midi: h.midi + p.by })));
-      voices.push({ padWave: p.sg.padWave, padCut: p.sg.padCut, padAttack: Math.min(p.sg.padAttack, 0.3), leadWave: p.sg.leadWave, leadVol: p.sg.leadVol, arp: p.sg.arp });
+      voices.push({ padWave: p.sg.padWave, padCut: p.sg.padCut, padAttack: Math.min(p.sg.padAttack, 0.3), leadWave: p.sg.leadWave, leadVol: p.sg.leadVol, leadInstrument: p.sg.leadInstrument, arp: p.sg.arp });
     }
   }
   const bpm = Math.round(Math.min(170, Math.max(120, (x.bpm + y.bpm) / 2 + 14 + Math.floor(r() * 9) - 4)));
@@ -1187,11 +1397,12 @@ const songFor = (theme: MusicTheme): Song => {
   if (theme === "titlePiano") return TITLE_PIANO;
   if (theme === "titleGuitar") return TITLE_GUITAR;
   if (theme === "titleMix") return TITLE_MIX;
-  const d = /^duel:(z|\d+):(z|\d+)$/.exec(theme);
+  if (isGodTheme(theme)) return GOD_SONGS[theme];
+  const d = /^duel:([a-z]+|\d+):([a-z]+|\d+)$/.exec(theme);
   if (d) {
     let sg = duelSongs.get(theme);
     if (!sg) {
-      const boss = (t: string): DuelBoss => (t === "z" ? "zenith" : Number(t));
+      const boss = (t: string): DuelBoss => (t === "z" ? "zenith" : isGodTheme(t) ? t : Number(t) || 0);
       sg = duelSong(boss(d[1]), boss(d[2]));
       duelSongs.set(theme, sg);
     }
