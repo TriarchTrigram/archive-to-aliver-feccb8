@@ -2612,6 +2612,19 @@
       "l5": "Same time tomorrow? I think it wants a rematch.",
       "l6": "The end of Book 5: Zenith."
     },
+    "credits": {
+      "aria": "End credits",
+      "skip": "Skip credits",
+      "eyebrow": "Story complete",
+      "starring": "Starring",
+      "andYou": "and you",
+      "fighters": "The fighters",
+      "gods": "The gods of Story",
+      "theEnd": "The End",
+      "thanks": "Thank you for playing.",
+      "continue": "Continue",
+      "pictures": "Pictures from after the fight"
+    },
     "vision": {
       "eyebrow": "Meanwhile, at the top of the sky",
       "title": "Behind the Throne"

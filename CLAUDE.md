@@ -45,6 +45,11 @@ Nobody signs in; there is no `/app` area.
   through the Form `replace` flag in the engine's `startForm`. Its ability effects are hand-drawn per arsenal in
   `primary-fx.ts` (red flames and cracks, gold crowns, chains and seals, blue rifts and gravity wells), registered
   with `paintLook` in move-looks; the final phase fights with `-tri` copies of the 75 moves drawn in all three colours.
+- End credits (`app/game/components/end-credits.tsx`, art in `app/game/lib/end-credits.ts`) roll after Book 5's ending
+  (Zenith beaten in its own chapter), to the 4-way title mix, before any unlocks. Ten posed pictures drawn with the
+  engine's own fighters (held poses via the exported `rig`) plus painted props; the roll lists the pair, the fighters
+  and every Story book's bosses. Pictures 1 to 4 were the builder's own picks: Nova and Pyro peace signs, Volt and
+  Electro eating burgers by a wall, Zenith and Carnael back to back in sunglasses, Nihil and Aegis as a yin-yang.
 - Still to move: the Hang out page. Its top-bar link returns when that page does.
 - Rule from the original: append story chapters, never reorder them; saves index by chapter position.
 Everything below this section is Stencil's platform documentation.

@@ -45,6 +45,7 @@ import { FreeWorld } from "~/game/components/free-world";
 import { StoryPanel } from "~/game/components/story-panel";
 import { CHAPTERS, celestialOpen, chapterMode, ROSTER_BOSS_TOTAL, VISION_STAGE, ZENITH_CH, allCleared, furthestOpen, isLegacy, joinsRoster, bookOf, bossesBeaten, chapterInBook, chaptersOfBooks, endsBook, lairOf, stagesIn, canTeam, chapterOpen, fusionOrder, loadProgress, loadSeenIntros, markIntroSeen, saveProgress, stageLineup, zenithOpenExtra, legacyFinaleExtra, nextChapter, championPool, type Pair } from "~/game/lib/story";
 import { StoryScene } from "~/game/components/story-scene";
+import { EndCredits } from "~/game/components/end-credits";
 import { storyBackdrop } from "~/game/lib/story-backdrops";
 import type { Scene } from "~/game/lib/story-script";
 import { ProgressCodeSheet } from "~/game/components/progress-code-sheet";
@@ -236,6 +237,8 @@ function Home() {
   // Story scenes: a chapter's opening, the words before a stage, the boss's last words.
   // Unlocks earned by a boss win wait until its closing scene is over.
   const [scene, setScene] = useState<Scene | null>(null);
+  // the end credits, rolled once Book 5's ending is over
+  const [credits, setCredits] = useState(false);
   const afterOutro = useRef<Unlock[]>([]);
   useEffect(() => {
     const saved = loadProgress();
@@ -317,8 +320,9 @@ function Home() {
   const duelBosses = mode === "duel" && picked.length === 2 ? picked.map(duelBossOf) : [];
   const duelTheme: MusicTheme | null = duelBosses.length === 2 && duelBosses[0] != null && duelBosses[1] != null ? bossDuelTheme(duelBosses[0], duelBosses[1]) : null;
   useEffect(() => {
-    if (screen !== "free") arenaMusic.play(screen === "title" ? titleThemeFor(titleVersion) : (secret && secretBoss === "zenith") || (storyish && chapter === ZENITH_CH) ? "zenith" : storyish && isLegacy(chapter) ? "legacy" : storyish ? chapterTheme(chapter) : duelTheme ?? "battle");
-  }, [screen, mode, chapter, secret, secretBoss, duelTheme, titleVersion]);
+    // the credits roll to the 4-way mix of the title theme
+    if (screen !== "free") arenaMusic.play(credits ? "titleMix" : screen === "title" ? titleThemeFor(titleVersion) : (secret && secretBoss === "zenith") || (storyish && chapter === ZENITH_CH) ? "zenith" : storyish && isLegacy(chapter) ? "legacy" : storyish ? chapterTheme(chapter) : duelTheme ?? "battle");
+  }, [screen, mode, chapter, secret, secretBoss, duelTheme, titleVersion, credits]);
   useEffect(() => () => arenaMusic.play(null), []);
   const musicControl = <MusicControl volume={musicVolume} muted={musicMuted} onVolume={changeMusicVolume} onToggle={toggleMusic}
     {...(screen === "title" ? { titleVersion, onTitleVersion: (version: TitleVersion) => {
@@ -559,12 +563,22 @@ function Home() {
     else if (done.kind === "clash") startStage(done.stage, done.ch);
     // the last boss of Book 2, 3 or 4 falls: its last words lead into the book's ending before any unlocks
     else if (done.kind === "outro" && done.stage === lairOf(done.ch) && endsBook(done.ch) && bookOf(done.ch) >= 1 && !isLegacy(done.ch)) setScene({ kind: "ending", ch: done.ch, stage: done.stage });
-    else if (afterOutro.current.length) {
-      const queued = afterOutro.current;
-      afterOutro.current = [];
-      setUnlocks((q) => [...q, ...queued]);
-    }
+    // Book 5's ending (Zenith beaten in its own chapter) rolls the end credits before any unlocks
+    else if (done.kind === "ending" && done.ch === ZENITH_CH) setCredits(true);
+    else releaseUnlocks();
   };
+  /** The unlocks a boss win earned, held back until its scenes (and the credits) are over. */
+  const releaseUnlocks = () => {
+    if (!afterOutro.current.length) return;
+    const queued = afterOutro.current;
+    afterOutro.current = [];
+    setUnlocks((q) => [...q, ...queued]);
+  };
+  const closeCredits = useCallback(() => {
+    setCredits(false);
+    releaseUnlocks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /** A Story stage starts with its scene; the fight begins when the scene ends. */
   const playStage = (i: number, ch = chapter) => {
     setChapter(ch);
@@ -1334,7 +1348,8 @@ function Home() {
         </>
       )}
       {scene && <StoryScene key={`${scene.kind}-${scene.ch}-${scene.stage}`} scene={scene} pair={pair} onDone={closeScene} />}
-      {unlocks[0] && !scene && <UnlockCutscene key={unlocks[0].def.id} def={unlocks[0].def} eyebrow={unlocks[0].eyebrow} joined={unlocks[0].joined} onClose={closeUnlock} />}
+      {credits && <EndCredits pair={pair} onDone={closeCredits} />}
+      {unlocks[0] && !scene && !credits && <UnlockCutscene key={unlocks[0].def.id} def={unlocks[0].def} eyebrow={unlocks[0].eyebrow} joined={unlocks[0].joined} onClose={closeUnlock} />}
     </PageContainer>
   );
 }

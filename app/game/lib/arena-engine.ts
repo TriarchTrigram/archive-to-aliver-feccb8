@@ -57,7 +57,7 @@ function shade(hsl: string, dl: number, alpha = 1) {
 // ---------- poses ----------
 // Angles in radians. Limbs: 0 = straight down, +PI/2 = forward, PI = straight up, negative = backward.
 // Torso: 0 = upright, positive leans forward.
-type Pose = { t: number; aF1: number; aF2: number; aB1: number; aB2: number; lF1: number; lF2: number; lB1: number; lB2: number };
+export type Pose = { t: number; aF1: number; aF2: number; aB1: number; aB2: number; lF1: number; lF2: number; lB1: number; lB2: number };
 const POSE_KEYS = ["t", "aF1", "aF2", "aB1", "aB2", "lF1", "lF2", "lB1", "lB2"] as const;
 
 const STANCE: Pose = { t: 0.12, aF1: 0.75, aF2: 2.35, aB1: 0.35, aB2: 1.95, lF1: 0.4, lF2: 0.02, lB1: -0.32, lB2: -0.14 };
@@ -4337,10 +4337,10 @@ function limb(ctx: CanvasRenderingContext2D, pts: { x: number; y: number }[], co
   ctx.stroke();
 }
 
-const HEAD = 11;
+export const HEAD = 11;
 
 /** Joint positions for a pose, standing at (x, y). */
-function rig(x: number, y: number, p: Pose, s: number, face: number) {
+export function rig(x: number, y: number, p: Pose, s: number, face: number) {
   const T = 21, S = 21, TOR = 34, UA = 18, FA = 17;
   const drop = Math.max(4, Math.cos(p.lF1) * T + Math.cos(p.lF2) * S, Math.cos(p.lB1) * T + Math.cos(p.lB2) * S);
   const hip = { x, y: y - drop * s };
