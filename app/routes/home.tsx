@@ -906,6 +906,7 @@ function Home() {
         )}
         <Button asChild variant="secondary" size="sm"><Link to="/"><Text id="common.arena" /></Link></Button>
         <Button asChild variant="ghost" size="sm"><Link to="/roster"><Text id="common.fighters" /></Link></Button>
+        <Button asChild variant="ghost" size="sm"><Link to="/quests"><Text id="common.quests" /></Link></Button>
         <ProgressCodeSheet />
         <DevModeSheet />
       </nav>
@@ -1168,6 +1169,7 @@ function Home() {
             )}
             <div className="mt-6 flex flex-wrap items-center gap-3" data-arena-questers>
               <Text id="arena.quest.title" as="h3" className="font-display text-xl text-foreground" />
+              <Button asChild variant="ghost" size="sm" className="ml-auto"><Link to="/quests"><Text id="arena.quest.link" /></Link></Button>
             </div>
             {questers.length === 0 ? (
               <Text id="arena.quest.empty" as="p" className="mt-3 max-w-prose text-sm text-muted-foreground" />

@@ -63,7 +63,12 @@ function TopBar() {
           <Text id="common.fighters" />
         </Link>
       </Button>
-      {/* Quests and Hang out links return when those pages are moved over */}
+      <Button asChild variant="ghost" size="sm">
+        <Link to="/quests">
+          <Text id="common.quests" />
+        </Link>
+      </Button>
+      {/* The Hang out link returns when that page is moved over */}
       <ProgressCodeSheet />
       <DevModeSheet />
     </nav>
@@ -332,6 +337,9 @@ export default function Roster() {
                     <Text id="roster.questLocked.title" as="h3" className="font-display text-xl text-foreground" />
                     <Text id="roster.questLocked.body" vars={{ name: q.name }} as="p" className="text-sm text-foreground-secondary" />
                     <Text id={`quests.list.${QUESTS.find((x) => x.reward === q.id)?.id ?? "fold"}.title` as StringKey} as="p" className="text-sm font-semibold text-foreground" />
+                    <Button asChild variant="outline" size="sm" className="self-start">
+                      <Link to="/quests"><Text id="roster.questLocked.action" /></Link>
+                    </Button>
                   </PanelBody>
                 </Panel>
               )}

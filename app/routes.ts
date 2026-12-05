@@ -10,6 +10,7 @@ import { stencilFormGuardRoutes } from "./.stencil/react-router/form-guard/route
 export default [
   index("routes/home.tsx"),
   route("roster", "routes/roster.tsx"),
+  route("quests", "routes/quests.tsx"),
 
   route("api/progress-code", "routes/api.progress-code.tsx"),
   route("api/dev-mode", "routes/api.dev-mode.tsx"),

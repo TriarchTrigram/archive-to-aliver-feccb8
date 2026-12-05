@@ -27,9 +27,12 @@ Nobody signs in; there is no `/app` area.
 - "Make your own power" in Free World calls `/api/own-power` (Stencil AI, Claude Haiku).
 - Fighters (`/roster`, `app/routes/roster.tsx`): forms overview, role filter, every fighter,
   quest/new-gen/fourth-gen/boss cards (locked until earned) and hybrids with the Fusion sheet.
-  The character creator lives in Free World, as in the original. The top bars show Arena and Fighters.
-- Still to move: the Quests and Hang out pages. Their top-bar links, and the "go to quests"
-  button on locked quest fighters, return when those pages do.
+  The character creator lives in Free World, as in the original.
+- Quests (`/quests`, `app/routes/quests.tsx`): quest cards with goals, Claim fighter (unlock
+  cutscene), and "Fight as…" linking to `/?fighter=<id>`, which the arena opens as a Duel.
+  Quest progress lives in the browser (`app/game/lib/quests.ts`). The top bars show Arena,
+  Fighters and Quests; the arena's quest fighters and locked quest cards link to Quests too.
+- Still to move: the Hang out page. Its top-bar link returns when that page does.
 - Rule from the original: append story chapters, never reorder them; saves index by chapter position.
 Everything below this section is Stencil's platform documentation.
 
