@@ -609,7 +609,7 @@ export const QUESTERS: FighterDef[] = [
   },
   {
     id: "nadir", name: "Nadir", power: "Unknown", role: "trickster",
-    ability: "Zenith's son, half god and half something nobody has named. He doesn't know what his power is either. It turns up a different way every fight: a half halo that cuts, light that falls up, a step that skips the space in between, and now and then the very power that just hit him, thrown straight back.",
+    ability: "Zenith's son, half god and half something nobody has named. He doesn't know what his power is either. It turns up a different way every fight: a half halo that cuts, light that falls up, a step that skips the space in between, a flash of his father's crown, a hush of his mother's judgement, and now and then the very power that just hit him, thrown straight back.",
     color: "hsl(248 30% 30%)", glow: "hsl(46 92% 72%)", hp: 300, speed: 108,
     moves: [
       M({ id: "quiet-hand", name: "Quiet Hand", kind: "melee", anim: "jab", range: 76, cd: 0.8, dmg: 10, kb: 240 }),
@@ -624,6 +624,13 @@ export const QUESTERS: FighterDef[] = [
       M({ id: "birthright", name: "Birthright", kind: "burst", anim: "spin", range: 150, cd: 5.5, dmg: 15, radius: 175, kb: 500, lift: -320, wind: 0.28 }),
       M({ id: "undertow", name: "Undertow", kind: "pull", anim: "cast", range: 460, minRange: 110, cd: 3.6, dmg: 10, status: "stun", statusDur: 0.35 }),
       M({ id: "half-mended", name: "Half Mended", kind: "heal", anim: "raise", range: 2000, cd: 12, dmg: 0, heal: 22, below: 0.55, wind: 0.34, rec: 0.3 }),
+      // Inherited: three from his father Zenith (crown and sun), three from his mother Astra (stars and judgement) — drawn in Lux's light, not his own.
+      M({ id: "crownlight-jab", name: "Crownlight Jab", kind: "melee", anim: "jab", range: 82, cd: 1, dmg: 11, kb: 260, power: "lux" }),
+      M({ id: "half-sun", name: "Half Sun", kind: "projectile", anim: "cast", range: 600, minRange: 70, cd: 2.6, dmg: 9, speed: 680, size: 16, shape: "orb", pierce: true, kb: 240, power: "lux" }),
+      M({ id: "fathers-stride", name: "Father's Stride", kind: "dash", anim: "lunge", range: 380, cd: 3.4, dmg: 13, dist: 380, act: 0.22, kb: 320, lift: -180, power: "lux" }),
+      M({ id: "starglass-bolt", name: "Starglass Bolt", kind: "projectile", anim: "thrust", range: 620, minRange: 70, cd: 2.2, dmg: 6, speed: 800, size: 9, count: 4, spread: 0.2, shape: "shard", power: "lux" }),
+      M({ id: "hushed-verdict", name: "Hushed Verdict", kind: "pull", anim: "cast", range: 480, minRange: 110, cd: 3.8, dmg: 10, status: "stun", statusDur: 0.3, wind: 0.26, power: "lux" }),
+      M({ id: "quiet-tribunal", name: "Quiet Tribunal", kind: "zone", anim: "raise", range: 440, cd: 8.4, dmg: 5, radius: 140, dur: 3.8, pullIn: 200, status: "slow", statusDur: 0.6, wind: 0.32, power: "lux" }),
     ],
   },
   // ----- New generation: young fighters with a chance to join after any Story boss win (app/lib/quests.ts) -----
