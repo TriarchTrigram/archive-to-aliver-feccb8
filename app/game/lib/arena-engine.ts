@@ -13,7 +13,7 @@ import { NIHIL_END_TIME, nihilEndKind, drawNihilEnd, nihilEndHover, nihilEndPose
 import { drawNovaLook, drawQuestDesign, type QuestAct } from "./quest-designs";
 import { FORMS, formShout, formsOf, type Form, type FormKind } from "./forms";
 import { BOSS_PHASES, zenithThralls } from "./bosses";
-import { preFightFor, type PreFight, type PrePose } from "./pre-fight";
+import { markMet, preFightFor, type PreFight, type PrePose } from "./pre-fight";
 import { ROSTER_LOOK, drawRosterLook, drawCharge, drawRosterImpact, arrivalOf, type Arrival } from "./roster-looks";
 import { QUEST_LOOK, drawQuestLook, drawQuestCharge, drawQuestImpact, questArrivalOf } from "./quest-looks";
 import { ADVANCED_LOOK, drawAdvancedLook, drawAdvancedCharge, drawAdvancedImpact, advancedArrivalOf } from "./advanced-looks";
@@ -2457,6 +2457,12 @@ function stepIntro(g: Game, dt: number) {
     }
   }
   if (pre) stepPre(g, pre, prev - pre.start, it.t - pre.start, dt);
+  // a first meeting counts once it has played halfway; after that the pair plays their later scene
+  const meet = pre?.spec.meeting;
+  if (pre && meet?.first && !g.demo) {
+    const half = pre.start + pre.spec.len / 2;
+    if (prev < half && it.t >= half) markMet(meet.id);
+  }
   tickBits(g, dt);
   if (it.t >= it.max) {
     g.intro = null;

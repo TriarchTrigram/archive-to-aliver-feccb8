@@ -32,7 +32,37 @@ export type PreFight = {
   stars?: { who: Who; at: number; until: number; color: string }[];
   /** Walking speed, pixels per second. */
   walk?: number;
+  /**
+   * A meeting that happens once: the `first` scene plays until the pair has met (saved under MEETINGS_KEY once it
+   * has played halfway), and the other scene with the same `id` plays every time after.
+   */
+  meeting?: { id: string; first: boolean };
 };
+
+/** Pairs who have already had their first meeting, as a JSON list of meeting ids (carried by progress codes). */
+export const MEETINGS_KEY = "npc-arena-meetings";
+
+function metList(): string[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(MEETINGS_KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function hasMet(id: string): boolean {
+  return metList().includes(id);
+}
+
+export function markMet(id: string) {
+  try {
+    const list = metList();
+    if (!list.includes(id)) localStorage.setItem(MEETINGS_KEY, JSON.stringify([...list, id]));
+  } catch {
+    // storage blocked: they simply meet for the first time again
+  }
+}
 
 const PINK = "hsl(324 85% 76%)";
 const STARLIGHT = "hsl(48 100% 88%)";
@@ -276,6 +306,60 @@ export const PRE_FIGHTS: PreFight[] = [
     bursts: [
       { at: 3.6, who: 1, where: "head", n: 22, spd: 220, shape: "ring", a: "hsl(46 100% 70%)", b: WHITE, grav: 0, ring: true },
       { at: 4.8, who: 0, where: "hand", n: 14, spd: 160, shape: "ring", a: "hsl(46 92% 72%)", b: "hsl(248 40% 56%)", grav: -40 },
+    ],
+  },
+  // Nadir meets his mother for the first time. He senses the same night in her; she tells him who she is, gives him the
+  // answer Zenith held back, and asks to see both halves of him. Plays once, until they have met.
+  {
+    id: "nadir-astra-first", pair: ["nadir", "astra"], len: 12.2, walk: 90, meeting: { id: "nadir-astra", first: true },
+    acts: [
+      { who: 0, at: 0, pose: "idle", to: 0.3 },
+      { who: 1, at: 0, pose: "idle" },
+      { who: 0, at: 1.2, pose: "point", to: 0.3 },
+      { who: 1, at: 2.1, pose: "reach", to: 0.25 },
+      { who: 0, at: 4.1, pose: "shrug", to: 0.3 },
+      { who: 1, at: 6.0, pose: "offer", to: 0.25 },
+      { who: 0, at: 7.9, pose: "fold", to: 0.3 },
+      { who: 1, at: 9.8, pose: "raise", to: 0 },
+      { who: 0, at: 10.6, pose: "idle", to: 0 },
+      { who: 1, at: 11.5, pose: "crouch", to: 0 },
+      { who: 0, at: 11.6, pose: "crouch", to: 0 },
+    ],
+    lines: [
+      { who: 0, at: 0.2, until: 2.05, key: "nadirAstra1" },
+      { who: 1, at: 2.1, until: 4.05, key: "nadirAstra2" },
+      { who: 0, at: 4.1, until: 5.95, key: "nadirAstra3" },
+      { who: 1, at: 6.0, until: 7.85, key: "nadirAstra4" },
+      { who: 0, at: 7.9, until: 9.75, key: "nadirAstra5" },
+      { who: 1, at: 9.8, until: 12.1, key: "nadirAstra6" },
+    ],
+    bursts: [
+      { at: 1.3, who: 0, where: "hand", n: 12, spd: 140, shape: "ring", a: "hsl(46 92% 72%)", b: "hsl(248 40% 56%)", grav: -30 },
+      { at: 2.3, who: 1, where: "head", n: 22, spd: 200, shape: "star", a: "hsl(210 80% 97%)", b: "hsl(205 100% 84%)", grav: 0, ring: true },
+      { at: 7.7, who: 1, where: "hand", n: 26, spd: 240, shape: "star", a: "hsl(210 80% 97%)", b: "hsl(276 72% 68%)", grav: -40, ring: true },
+      { at: 10.0, who: "mid", n: 30, spd: 300, shape: "star", a: "hsl(46 100% 70%)", b: "hsl(210 80% 97%)", grav: 0, ring: true },
+      { at: 10.1, who: "mid", n: 20, spd: 220, shape: "ring", a: "hsl(276 72% 68%)", b: "hsl(258 52% 30%)", grav: 0 },
+    ],
+    stars: [{ who: 1, at: 6.1, until: 7.7, color: "hsl(210 80% 97%)" }],
+  },
+  // Every meeting after the first: they know each other now.
+  {
+    id: "nadir-astra", pair: ["nadir", "astra"], len: 5.2, meeting: { id: "nadir-astra", first: false },
+    acts: [
+      { who: 0, at: 0, pose: "wave" },
+      { who: 1, at: 0, pose: "idle" },
+      { who: 0, at: 2.1, pose: "idle" },
+      { who: 1, at: 2.1, pose: "beckon" },
+      { who: 0, at: 4.4, pose: "crouch" },
+      { who: 1, at: 4.5, pose: "crouch" },
+    ],
+    lines: [
+      { who: 0, at: 0.15, until: 2.05, key: "nadirAstraAgain1" },
+      { who: 1, at: 2.1, until: 4.4, key: "nadirAstraAgain2" },
+    ],
+    bursts: [
+      { at: 0.4, who: 0, where: "hand", n: 14, spd: 180, shape: "ring", a: "hsl(46 92% 72%)", b: "hsl(248 40% 56%)", grav: -30 },
+      { at: 2.4, who: 1, where: "head", n: 20, spd: 220, shape: "star", a: "hsl(210 80% 97%)", b: "hsl(205 100% 84%)", grav: 0, ring: true },
     ],
   },
   // Carnael vs Zenith: ancient seal-breaker vs the highest light
@@ -584,6 +668,7 @@ export function preFightFor(a: FighterDef, b: FighterDef): { spec: PreFight; fir
   if (!ka || !kb) return null;
   for (const spec of PRE_FIGHTS) {
     const [x, y] = spec.pair;
+    if (spec.meeting && hasMet(spec.meeting.id) === spec.meeting.first) continue;
     if (ka === x && kb === y) return { spec, first: 0 };
     if (ka === y && kb === x) return { spec, first: 1 };
   }

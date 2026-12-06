@@ -37,6 +37,9 @@ Nobody signs in; there is no `/app` area.
   Like Zenith she switches between two 26-move modes, Light and Judgement, through the same engine stance system
   (`GodStance`, `astraDecide`); at 30% health she enters Eclipse Mode for good (half damage for 10 s). Summoned by
   typing "astra"; save key `npc-arena-astra`. No theme of her own yet: her summoned fight plays Zenith's.
+- Pre-fight scenes (`pre-fight.ts`, PRE_FIGHTS; lines under `arena.prefight` in `app/game/strings.json`) play
+  before READY in a one-on-one fight. Nadir and Astra have a first-meeting scene that plays until they have met
+  (`meeting` field, saved under `npc-arena-meetings`, which the progress code carries), then a short later one.
 - Name-summoned gods: typing "aegis", "dreamweaver" or "astra" on the arena screen summons that god
   (`typedArenaGod` and the shared unlock helper in `app/game/lib/aegis-unlock.ts`, one save key
   per god, listed in the progress code's SAVE_KEYS). A real win adds it to the roster. Each god's
