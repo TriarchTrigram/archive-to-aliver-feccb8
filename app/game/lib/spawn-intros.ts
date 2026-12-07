@@ -5561,6 +5561,26 @@ export const BOSS_INTROS: Record<BossDesign, IntroSpec> = {
       ctx.restore();
     },
   },
+  // Lucky: a plain arrival for now (his own entrance is still to come): a green glow swells on the spot and he steps
+  // out of it in a shower of clover leaves and gold sparks.
+  lucky: {
+    len: 1.8, hit: 0.5, shake: 6, wave: ["hsl(134 62% 42%)", "hsl(46 96% 58%)"],
+    body: (u, s) => base(u < 0.5 ? "crouch" : settle(u, "rise", 0.7), {
+      alpha: seg(u, 0.36, 0.56),
+      dy: (1 - easeOut(seg(u, 0.38, 0.6))) * 12 * s,
+      solid: "hsl(134 70% 60%)", solidA: 1 - seg(u, 0.5, 0.86),
+    }),
+    bursts: [
+      { at: 0.5, n: 26, spd: 280, shape: "leaf", a: "hsl(134 62% 42%)", b: "hsl(128 70% 74%)", grav: 60, add: false, from: "body", dir: "out", life: 1.2 },
+      { at: 0.52, n: 18, spd: 320, shape: "star", a: "hsl(46 96% 58%)", b: "hsl(48 70% 92%)", grav: -30, add: true, from: "body", dir: "up" },
+    ],
+    trickle: { rate: 30, until: 0.48, spd: 50, shape: "spark", a: "hsl(134 62% 42%)", b: "hsl(46 96% 58%)", grav: -40, add: true, from: "feet", dir: "up", spread: 30, life: 0.8 },
+    back: ({ ctx, x, ground, s, u }) => {
+      if (u >= 0.62) return;
+      const r = (20 + 50 * easeOut(seg(u, 0, 0.5))) * s * (1 - seg(u, 0.5, 0.62));
+      glow(ctx, x, ground - 46 * s, r, r * 1.3, hsla(134, 70, 60, 0.7), hsla(134, 70, 40, 0));
+    },
+  },
   // Zenaeon is only ever made in a scene (Zenith and Aeon fuse in front of the player): when a fight opens on it, it
   // comes down the way Aeon does, in a column of light from one great eye
   get zenaeon() {

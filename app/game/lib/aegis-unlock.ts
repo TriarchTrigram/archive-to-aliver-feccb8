@@ -50,6 +50,13 @@ const deceit = godUnlock(DECEIT_SAVE_KEY);
 export const unlockDeceitEmperor = deceit.unlock;
 export const recordDeceitVictory = deceit.recordVictory;
 export const useDeceitEmperor = deceit.useUnlocked;
+
+/** Lucky is never summoned by name in the arena: typing his name into Deceit Emperor's riddles unlocks him. */
+export const LUCKY_SAVE_KEY = "npc-arena-lucky";
+const lucky = godUnlock(LUCKY_SAVE_KEY);
+export const unlockLucky = lucky.unlock;
+export const recordLuckyVictory = lucky.recordVictory;
+export const useLucky = lucky.useUnlocked;
 export const useDreamweaver = dreamweaver.useUnlocked;
 
 export type ArenaGod = "zenith" | "aegis" | "dreamweaver" | "astra";

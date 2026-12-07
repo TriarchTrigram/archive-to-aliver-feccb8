@@ -6,10 +6,11 @@ import { DREAMWEAVER_STRINGS } from "./dreamweaver";
 import { ASTRA_STRINGS } from "./astra";
 import { DECEIT_STRINGS } from "./deceit-emperor";
 import { PRIMARY_STRINGS } from "./primary";
+import { LUCKY_STRINGS } from "./lucky";
 
 export type StringKey = string;
 
-const STRINGS: Record<string, unknown> = { ...stringsData, ...CELESTIAL_STRINGS, ...AEGIS_STRINGS, ...DREAMWEAVER_STRINGS, ...ASTRA_STRINGS, ...DECEIT_STRINGS, ...PRIMARY_STRINGS };
+const STRINGS: Record<string, unknown> = { ...stringsData, ...CELESTIAL_STRINGS, ...AEGIS_STRINGS, ...DREAMWEAVER_STRINGS, ...ASTRA_STRINGS, ...DECEIT_STRINGS, ...PRIMARY_STRINGS, ...LUCKY_STRINGS };
 
 export function useStrings(): Record<string, unknown> {
   return STRINGS;

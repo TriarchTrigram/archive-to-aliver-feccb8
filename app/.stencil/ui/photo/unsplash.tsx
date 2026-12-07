@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { Text, type StringKey } from "../strings";
 
 /** The application name registered with Unsplash; every credit link carries it. */
 const UTM_SOURCE = "Stencil";
@@ -37,6 +38,9 @@ export interface UnsplashPhotoProps
    *  always visible, or none for a decorative photo. Every photo is also named in the page
    *  credits line, rendered automatically unless the page shows an <UnsplashCredits> of its own. */
   caption?: "hover" | "always" | "none";
+  /** A strings.json key whose text opens this photo's entry in the page credits line, e.g.
+   *  "Lake photo:". Only that wording is editable; the name and both links always come from `credit`. */
+  creditLabel?: StringKey;
   /** JPEG/WebP quality, 1–100. Default 75. */
   quality?: number;
   /** Classes for the wrapping <figure>; the image fills it. */
@@ -110,9 +114,15 @@ function join(...classes: Array<string | false | undefined>): string {
   return classes.filter(Boolean).join(" ");
 }
 
+/** A photo's credit and, when wired, the strings.json key of the wording that opens it in the credits line. */
+interface CreditEntry {
+  credit: UnsplashCredit;
+  label?: StringKey;
+}
+
 interface CreditsRegistry {
-  photos: UnsplashCredit[];
-  addPhoto(credit: UnsplashCredit): () => void;
+  photos: CreditEntry[];
+  addPhoto(entry: CreditEntry): () => void;
   addLine(line: LineRef): () => void;
 }
 
@@ -127,14 +137,14 @@ const CreditsContext = createContext<CreditsRegistry | null>(null);
  * Photos register from effects, so the line appears after hydration and never mismatches.
  */
 export function UnsplashCreditsProvider({ children }: { children: ReactNode }) {
-  const [photos, setPhotos] = useState<UnsplashCredit[]>([]);
+  const [photos, setPhotos] = useState<CreditEntry[]>([]);
   const [lines, setLines] = useState<LineRef[]>([]);
   const [owed, setOwed] = useState(false);
   // Stable for the provider's life, so a photo's registration effect never re-runs on a list change.
   const [actions] = useState(() => ({
-    addPhoto(credit: UnsplashCredit) {
-      setPhotos((all) => [...all, credit]);
-      return () => setPhotos((all) => all.filter((c) => c !== credit));
+    addPhoto(entry: CreditEntry) {
+      setPhotos((all) => [...all, entry]);
+      return () => setPhotos((all) => all.filter((e) => e !== entry));
     },
     addLine(line: LineRef) {
       setLines((all) => [...all, line]);
@@ -154,7 +164,7 @@ export function UnsplashCreditsProvider({ children }: { children: ReactNode }) {
   return (
     <CreditsContext.Provider value={registry}>
       {children}
-      {owed && <CreditsLine credits={photos} className="px-4 py-3 text-center" />}
+      {owed && <CreditsLine entries={photos} className="px-4 py-3 text-center" />}
     </CreditsContext.Provider>
   );
 }
@@ -171,6 +181,7 @@ export function UnsplashPhoto({
   sizes = "100vw",
   priority = false,
   caption = "hover",
+  creditLabel,
   quality,
   className,
   imgClassName,
@@ -182,9 +193,9 @@ export function UnsplashPhoto({
   const registry = useContext(CreditsContext);
   useEffect(() => {
     if (!registry || !credit) return;
-    return registry.addPhoto(credit);
+    return registry.addPhoto({ credit, label: creditLabel });
     // Keyed on the credit's fields: callers often build the credit object inline, every render.
-  }, [registry?.addPhoto, credit?.photographer, credit?.photographerUrl, credit?.photoUrl, credit?.source]);
+  }, [registry?.addPhoto, credit?.photographer, credit?.photographerUrl, credit?.photoUrl, credit?.source, creditLabel]);
   const srcSet = hosted ? SRCSET_WIDTHS.map((w) => `${unsplashSrc(src, w, ratio, quality)} ${w}w`).join(", ") : undefined;
   return (
     <figure className={join("group relative m-0 overflow-hidden", className)} style={ratio ? { aspectRatio: ratio } : undefined}>
@@ -223,12 +234,26 @@ export function UnsplashPhoto({
  * lists every mounted <UnsplashPhoto>; pass `credits` to name a set of your own. Each
  * photographer is named and linked once. Placing it sets where the line sits: while it is
  * visible the automatic line is not drawn, and a hidden one does not stop it.
+ * `label` is a strings.json key: with it, or a photo's own `creditLabel`, a photo is credited as
+ * "<label> <name> on Unsplash". Only the label is editable text; the name and links never are.
  */
-export function UnsplashCredits({ credits, className }: { credits?: Array<UnsplashCredit | null>; className?: string }) {
+export function UnsplashCredits({
+  credits,
+  label,
+  className,
+}: {
+  credits?: Array<UnsplashCredit | null>;
+  label?: StringKey;
+  className?: string;
+}) {
   const registry = useContext(CreditsContext);
   const line = useRef<HTMLParagraphElement>(null);
   useEffect(() => registry?.addLine(line), [registry?.addLine]);
-  return <CreditsLine credits={credits ?? registry?.photos ?? []} className={className} lineRef={line} />;
+  const registered = registry?.photos ?? [];
+  // A credit named in `credits` keeps the label its mounted photo was given.
+  const labelOf = (credit: UnsplashCredit) => registered.find((e) => e.credit.photoUrl === credit.photoUrl)?.label;
+  const entries = credits ? credits.flatMap((credit) => (credit ? [{ credit, label: labelOf(credit) }] : [])) : registered;
+  return <CreditsLine entries={entries} label={label} className={className} lineRef={line} />;
 }
 
 /** Whether a reader can see the element: not `display: none`, collapsed, `visibility: hidden` or `aria-hidden`, itself or through an ancestor. */
@@ -239,24 +264,33 @@ function isVisible(el: HTMLElement): boolean {
 }
 
 function CreditsLine({
-  credits,
+  entries,
+  label,
   className,
   lineRef,
 }: {
-  credits: Array<UnsplashCredit | null>;
+  entries: CreditEntry[];
+  label?: StringKey;
   className?: string;
   lineRef?: RefObject<HTMLParagraphElement | null>;
 }) {
   const groups = new Map<PhotoSource, UnsplashCredit[]>();
   const seen = new Set<string>();
-  for (const c of credits) {
-    if (!c) continue;
+  const labelled: Array<Required<CreditEntry>> = [];
+  for (const { credit: c, label: own } of entries) {
+    const wording = own ?? label;
+    if (wording) {
+      const key = `${wording}|${sourceOf(c)}|${c.photographer}`;
+      if (!seen.has(key)) labelled.push({ credit: c, label: wording });
+      seen.add(key);
+      continue;
+    }
     const key = `${sourceOf(c)}|${c.photographer}`;
     if (seen.has(key)) continue;
     seen.add(key);
     groups.set(sourceOf(c), [...(groups.get(sourceOf(c)) ?? []), c]);
   }
-  if (groups.size === 0) return null;
+  if (groups.size === 0 && labelled.length === 0) return null;
   return (
     <p ref={lineRef} className={join("text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-2", className)}>
       {[...groups].map(([source, photographers], g) => (
@@ -273,6 +307,16 @@ function CreditsLine({
             </span>
           ))}
           .
+        </span>
+      ))}
+      {labelled.map(({ credit, label: wording }, i) => (
+        <span key={`${wording}|${sourceOf(credit)}|${credit.photographer}`}>
+          {(i > 0 || groups.size > 0) && " "}
+          <Text id={wording} />{" "}
+          <a href={photographerHref(credit)} target="_blank" rel="noopener noreferrer">
+            {credit.photographer}
+          </a>{" "}
+          <SourceLink credit={credit} />.
         </span>
       ))}
     </p>

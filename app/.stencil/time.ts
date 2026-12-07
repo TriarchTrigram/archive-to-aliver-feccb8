@@ -101,21 +101,27 @@ export function hourInZone(
 /** The page's language and every language the app speaks: `useLocale()` in a component, `context` in a loader. */
 export type ViewerLocale = { locale: string; locales: string[] };
 
-// The language is never the runtime's own, which differs between the server and the
-// browser. It is the page's once the app speaks a second language, else pinned to en-US.
-function formatLocale(viewer: ViewerLocale | undefined): string {
-  return viewer && viewer.locales.length > 1 ? viewer.locale : "en-US";
+/**
+ * What a formatter writes in: `ViewerLocale` for the page's language, or a fixed code with
+ * its region ("pt-BR", "en-GB") for an app that speaks one language. Left out, it is en-US.
+ */
+export type FormatLocale = ViewerLocale | string;
+
+// Never the runtime's own language, which differs between the server and the browser.
+function formatLocale(locale: FormatLocale | undefined): string {
+  if (typeof locale === "string") return locale;
+  return locale?.locale ?? "en-US";
 }
 
 /**
  * A date formatted in an explicit zone, e.g. "Sep 7, 2026". Pass `locale` to write it
- * in the page's language ("7. Sept. 2026") when the app speaks more than one.
+ * in the page's language ("7. Sept. 2026") or the app's own ("7 Sept 2026" for "en-GB").
  */
 export function formatDateInZone(
   at: Instant,
   timeZone: string,
   options?: Intl.DateTimeFormatOptions,
-  locale?: ViewerLocale,
+  locale?: FormatLocale,
 ): string {
   return new Intl.DateTimeFormat(formatLocale(locale), {
     timeZone,
@@ -131,7 +137,7 @@ export function formatTimeInZone(
   at: Instant,
   timeZone: string,
   options?: Intl.DateTimeFormatOptions,
-  locale?: ViewerLocale,
+  locale?: FormatLocale,
 ): string {
   return new Intl.DateTimeFormat(formatLocale(locale), {
     timeZone,
@@ -151,7 +157,7 @@ export function formatDateTimeInZone(
   at: Instant,
   timeZone: string,
   options?: Intl.DateTimeFormatOptions,
-  locale?: ViewerLocale,
+  locale?: FormatLocale,
 ): string {
   return new Intl.DateTimeFormat(formatLocale(locale), {
     timeZone,
@@ -167,12 +173,12 @@ export function formatDateTimeInZone(
 }
 
 /**
- * A number in the page's language, e.g. "1,234.5", or "1.234,5" on a German page of an
- * app that speaks more than one. `options` covers currency, percent and rounding.
+ * A number in the page's language, e.g. "1,234.5", or "1.234,5" on a German page or
+ * with "de-DE". `options` covers currency, percent and rounding.
  */
 export function formatNumberInLocale(
   value: number,
-  locale: ViewerLocale | undefined,
+  locale: FormatLocale | undefined,
   options?: Intl.NumberFormatOptions,
 ): string {
   return new Intl.NumberFormat(formatLocale(locale), options).format(value);
@@ -181,12 +187,13 @@ export function formatNumberInLocale(
 /**
  * An amount of money in its own currency: formatMoney(1234.5, "EUR") → "€1,234.50".
  * `currency` is the ISO 4217 code the record or the app's settings store, `amount` is in
- * whole units (12.5, not 1250 cents), and an amount nobody gave prints as "€—".
+ * whole units (12.5, not 1250 cents), and an amount nobody gave prints as "€—". `locale`
+ * sets the number style: "R$ 1.234,50" with "pt-BR".
  */
 export function formatMoney(
   amount: number | null | undefined,
   currency: string,
-  locale?: ViewerLocale,
+  locale?: FormatLocale,
 ): string {
   const format = new Intl.NumberFormat(formatLocale(locale), { style: "currency", currency });
   if (amount != null) return format.format(amount);

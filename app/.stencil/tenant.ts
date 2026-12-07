@@ -156,6 +156,22 @@ const RESERVED = new Set([
 /** The words the app builder blocked on the Domains card, written there by Stencil. */
 const RESERVED_WORDS_KEY = "__stencil/reserved-subdomains.json";
 
+/** The domains where the app builder assigns every address, written there by Stencil. */
+const BUILDER_PICKS_KEY = "__stencil/builder-picks-subdomains.json";
+
+/**
+ * Whether app users choose their own word on this request's domain. Off a domain that
+ * serves subdomains, one builder-assigned domain is enough to say no. It guards a
+ * write, so a storage error throws rather than reading as yes.
+ */
+export async function appUsersPickSubdomain(request: Request, env: Env): Promise<boolean> {
+  const obj = await env.STORAGE.get(BUILDER_PICKS_KEY);
+  const domains = obj ? ((await obj.json()) as unknown) : [];
+  if (!Array.isArray(domains)) return true;
+  const domain = tenantDomain(request);
+  return domain ? !domains.includes(domain) : domains.length === 0;
+}
+
 /** Whether a word may be claimed, and why not when it may not. */
 export type SubdomainCheck = { ok: true } | { ok: false; reason: string };
 

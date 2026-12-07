@@ -11,6 +11,7 @@ import { AEGIS_PHASES } from "./aegis";
 import { DREAMWEAVER_PHASES } from "./dreamweaver";
 import { ASTRA_PHASES } from "./astra";
 import { DECEIT_PHASES } from "./deceit-emperor";
+import { LUCKY_PHASES } from "./lucky";
 import { PRIMARY_PHASES } from "./primary";
 import { ZENAEON_PHASES } from "./zenaeon";
 import { CARNAEL, CARNAEL_PHASES } from "./carnael";
@@ -1216,6 +1217,8 @@ export const BOSS_PHASES: Partial<Record<BossDesign, Form[]>> = {
   dreamweaver: DREAMWEAVER_PHASES,
   // the god of lies, unlocked by the riddles behind the key in the arena sky (deceit-emperor.ts)
   deceit: DECEIT_PHASES,
+  // the god of fortune, unlocked by typing his name into Deceit Emperor's riddles (lucky.ts)
+  lucky: LUCKY_PHASES,
   // the Threefold God, called by Magneto, Hydro and Electro or Lux in a Free-for-all (primary.ts)
   primary: PRIMARY_PHASES,
   // Zenith's consort and Nadir's mother, summoned by typing her name in the arena (astra.ts)

@@ -152,12 +152,20 @@ export type SellerSale = {
   buyer: string;
   amountCents: number;
   currency: string;
-  /** Stencil's commission plus Stripe's processing fee, in cents. */
+  /** Stencil's commission plus Stripe's processing fee, in cents of `currency`. While
+   *  `netKnown` is false it leaves Stripe's fee out. */
   feeCents: number;
-  /** Stripe's processing fee alone, in cents, as Stripe charged it; null until the charge settles. */
+  /** Stripe's processing fee alone, in cents of `currency`; null while `netKnown` is false. */
   stripeFeeCents: number | null;
-  /** What the seller keeps after fees, in cents. */
+  /** What the seller keeps after fees, in cents of `currency`. While `netKnown` is false
+   *  Stripe's fee is not taken off yet: show the sale as "fee pending", never this as the net. */
   netCents: number;
+  /** False until Stripe reports its fee, and for good when Stripe took the fee in another
+   *  currency than the sale's (see `stripeFee`). */
+  netKnown: boolean;
+  /** Stripe's processing fee in the currency Stripe took it in, the seller's payout currency,
+   *  which can differ from the sale's. Null until Stripe reports it. Never add it to `currency` amounts. */
+  stripeFee: { amountCents: number; currency: string } | null;
   /** The order's status as stored: `paid`, `processing`, `failed`, `refunded`, `dispute_lost`, … */
   status: string;
   /** ISO timestamp of when the order was created. */
@@ -846,8 +854,8 @@ export async function getPurchases(
  * a lookup fails rather than failing the whole call.
  *
  * Each sale carries the real money: `stripeFeeCents` (Stripe's processing fee),
- * `feeCents` (that plus any Stencil commission) and `netCents`. For a report or
- * export pass `includeCard: false`: it skips the per-row Stripe read, `card` is null.
+ * `feeCents` (that plus any Stencil commission) and `netCents`, all three real only
+ * while `netKnown` is true. For a report or export pass `includeCard: false`: it skips the per-row Stripe read, `card` is null.
  *
  *   export async function loader({ request, context, params }: Route.LoaderArgs) {
  *     await requireRole(request, context.cloudflare.env, "admin");

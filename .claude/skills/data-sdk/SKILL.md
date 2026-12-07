@@ -61,6 +61,9 @@ task.project?.name;                // string | undefined — project is the row 
 // 1. List with filter and order
 const open = await db.from("tasks").list({ where: { status: "open", projectId: params.id }, orderBy: [["dueDate", "asc"]] });
 
+// 1b. The caller's own rows of a table other people may read too (`public`, `anyone`, a shared or published line): filter by owner
+const [profile] = await db.from("profiles").list({ where: { createdBy: db.me }, limit: 1 });
+
 // 2. Get one row, expanding its parent
 const task = await db.from("tasks").get(params.taskId, { expand: { project: "projectId" } });   // task.project is the row or null
 
@@ -340,6 +343,7 @@ Four worked rules:
 ## What the SDK does for you
 
 - Scope fill: `create()` sets `createdBy` to the caller whenever the table has a `created_by` column, and also fills any column a `create` rule line compares to `me` (`workspace_id = me`, say). Never pass `createdBy` yourself. No `requireAuth` + `eq(t.createdBy, user.id)` boilerplate.
+- The read rule is the most a caller may read, not what a screen is about. A rule with more than an owner line (`public`, `anyone`, `shared = true`, a published flag) returns other people's rows to every caller it admits, so a screen for the app user's own records (my profile, my settings, my services, my board) passes `where: { createdBy: db.me }` on every `list` of them, in the loader and the action, and never takes the first row of an unfiltered list as the app user's record: that row can be a stranger's, and the form then shows their details and refuses every save. After `get(id)` with an id from the URL or a form, such a screen answers 404 unless `row.createdBy === db.me`. A table whose only read line is `created_by = me` needs neither.
 - Rule verification: every `list`/`get` carries the table's read rule; `create`/`update`/`delete` are checked against the rule before they run. A request that does not satisfy the rule is rejected, never silently filtered.
 - Hidden columns are stripped from results, refused in `select`, `where`, `orderBy` and `expand`, and rejected on write. For a visitor with no account the same applies to `hidden_from_public` columns; `created_by` is stripped from that visitor's results too, though a public page may still filter by it. A `visible_to` column is decided per row and per caller — present when the caller meets one of its conditions on that row, absent otherwise, on `list`, `get` and every `expand`ed row — and a caller who meets them only on some rows may `select` it but not filter, sort or expand on it. The role behind `me.role` is read once per `data()` call, only when a rule uses it. Booleans come back as `true`/`false`, json columns parsed.
 - A table with no access rule is `nobody`: every call from a screen fails. Give every entity a rule at `createEntity`.

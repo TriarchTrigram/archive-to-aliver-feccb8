@@ -101,6 +101,11 @@ import { SubdomainField } from "~stencil/ui/tenant/subdomain-field";
 The app builder can also set someone's address from Stencil (More →
 Users), so an app user with no field in front of them can still have one.
 
+When the app builder set "Who picks the word" to **You pick it**, the field's endpoints
+refuse every app user. Render the field only when `appUsersPickSubdomain(request, env)`
+from `~stencil/tenant` is true, and assign addresses with `setSubdomain` from the app's
+own server code, behind its own authorization (an admin screen, after a payment).
+
 ### A screen that serves one app user's content
 
 ```ts

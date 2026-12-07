@@ -146,7 +146,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
 
 **The language comes from the platform too.** The formatters write English (`en-US`)
 unless they are handed the page's language, and they never read the runtime's own,
-which differs between the server and the browser. Pass `useLocale()` (or `context` in
+which differs between the server and the browser. In an app that speaks more than one language, pass `useLocale()` (or `context` in
 a loader or action) as the last argument, and format every number an app user reads
 with `formatNumberInLocale`, and every amount of money with `formatMoney` in the currency
 its record stores, never `toLocaleString()`, a bare `Intl.NumberFormat` or a typed `$`:
@@ -162,9 +162,20 @@ formatNumberInLocale(order.quantity, locale);                                   
 formatMoney(order.total, order.currency, locale);                                  // "1.234,50 €"
 ```
 
-An app that speaks one language prints exactly what it printed without the argument,
-so passing it is always safe; the output changes only once the app builder adds a
-second language.
+An app that speaks one language passes that language with its region as a plain code,
+kept in one shared constant, to every formatter. That is how a Brazilian app prints
+`R$ 1.234,50`, and how an English app outside the US gets day before month and a
+24-hour clock:
+
+```tsx
+export const LOCALE = "pt-BR";                                    // or "pt-PT", "fr-FR", "en-GB"
+formatMoney(service.price, "BRL", LOCALE);                        // "R$ 1.234,50"
+formatDateInZone(booking.startsAt, timeZone, undefined, LOCALE);  // "7 de set. de 2026"
+formatTimeInZone(booking.startsAt, timeZone, undefined, LOCALE);  // "16:30 BRT"
+```
+
+Never build the `{ locale, locales }` object by hand, and never write month names or a
+number format of your own. Only an app in US English leaves the argument out.
 
 Use the same pattern for a date stamped on a record in an `action`
 (`todayInZone(context.viewerTimeZone)`). An app that genuinely runs on one fixed

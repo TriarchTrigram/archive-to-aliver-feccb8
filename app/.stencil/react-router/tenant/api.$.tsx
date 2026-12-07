@@ -1,6 +1,6 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { getSession } from "../../auth/server";
-import { checkSubdomain, getTenantBranding, setSubdomain, tenantUrl } from "../../tenant";
+import { appUsersPickSubdomain, checkSubdomain, getTenantBranding, setSubdomain, tenantUrl } from "../../tenant";
 
 /**
  * `/api/subdomain/*` — what `<SubdomainField />` talks to. Fetch endpoints, so a
@@ -8,8 +8,11 @@ import { checkSubdomain, getTenantBranding, setSubdomain, tenantUrl } from "../.
  *
  * Every write is for the signed-in app user; the id never comes from the
  * request. An app that lets its own admins set someone else's address calls
- * `setSubdomain` from its own route, behind its own authorization.
+ * `setSubdomain` from its own route, behind its own authorization. Where the
+ * app builder assigns addresses, that is the only way: `check` and `set` refuse.
  */
+const BUILDER_PICKS = "Your address is set for you here, so you can't choose your own.";
+
 /**
  * Typed from react-router's own argument types rather than the generated
  * `./+types/api.$`: typegen only covers routes registered in `app/routes.ts`,
@@ -29,6 +32,9 @@ export async function loader({ request, context, params }: LoaderFunctionArgs) {
   const session = await getSession(request, env);
   if (!session) throw new Response("Unauthorized", { status: 401 });
 
+  if (!(await appUsersPickSubdomain(request, env)))
+    return Response.json({ ok: false, reason: BUILDER_PICKS, preview: null });
+
   const word = (new URL(request.url).searchParams.get("subdomain") ?? "").trim().toLowerCase();
   const check = await checkSubdomain(request, env, word, session.user.id);
   return Response.json({ ...check, preview: check.ok ? tenantUrl(request, word) : null });
@@ -40,6 +46,9 @@ export async function action({ request, context, params }: ActionFunctionArgs) {
 
   const session = await getSession(request, env);
   if (!session) throw new Response("Unauthorized", { status: 401 });
+
+  if (!(await appUsersPickSubdomain(request, env)))
+    return Response.json({ ok: false, reason: BUILDER_PICKS }, { status: 403 });
 
   const form = await request.formData();
   const word = String(form.get("subdomain") ?? "");

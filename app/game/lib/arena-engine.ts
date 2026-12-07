@@ -108,6 +108,8 @@ const BOSS_STANCE: Record<BossDesign, Pose> = {
   // Dreamweaver: drifting, arms loose and open like a sleepwalker weaving the air
   // Deceit Emperor: upright and courtly, one hand at the chest, the other behind his back
   deceit: { t: 0.06, aF1: 1.9, aF2: 2.2, aB1: -1.3, aB2: -1.6, lF1: 0.22, lF2: -0.04, lB1: -0.22, lB2: -0.04 },
+  // Lucky: a duellist's stance, the Luck Sword held out in front, the back hand at his hip by the cape
+  lucky: { t: 0.04, aF1: 1.1, aF2: 0.5, aB1: -0.9, aB2: -1.9, lF1: 0.34, lF2: -0.06, lB1: -0.3, lB2: -0.06 },
   // Primary: wide and square, both fists low and ready, like three forces held in one body
   primary: { t: 0.08, aF1: 0.9, aF2: 1.6, aB1: -0.9, aB2: -1.5, lF1: 0.4, lF2: -0.08, lB1: -0.4, lB2: -0.08 },
   dreamweaver: { t: -0.04, aF1: 1.1, aF2: 0.7, aB1: -0.9, aB2: -0.5, lF1: 0.2, lF2: -0.05, lB1: -0.2, lB2: -0.05 },
@@ -194,6 +196,7 @@ const BOSS_IDLE: Record<BossDesign, Idle> = {
   meridion: { hz: 1.8, t: 0.025, aF: 0.04, aB: 0.07, l: 0.02, tick: true },
   aegis: { hz: 1.2, t: 0.02, aF: 0.05, aB: 0.05, l: 0.015 },
   deceit: { hz: 0.8, t: 0.02, aF: 0.06, aB: 0.03, l: 0.015 },
+  lucky: { hz: 1.1, t: 0.02, aF: 0.05, aB: 0.04, l: 0.02, alt: true },
   primary: { hz: 1, t: 0.025, aF: 0.06, aB: 0.06, l: 0.02 },
   dreamweaver: { hz: 0.5, t: 0.03, aF: 0.1, aB: 0.1, l: 0.02, alt: true },
   nihil: { hz: 0.6, t: 0.008, aF: 0.01, aB: 0.01, l: 0.008 },

@@ -47,10 +47,11 @@ it dark" is not a reason to build a page either. The hosted page inherits the ap
   `loginPage.heading`, `subtitle`, `signupHeading`, `signupSubtitle` (an empty string
   resets to the stock wording). Use this for "say *Welcome to Studio X*", a tagline, or a
   line that explains the app.
-- **Logo on the card**: `loginPage.showLogo: true` shows a logo above the heading: the
-  card logo the app builder uploaded in More → Users → Sign-in options → Sign-in page
-  (a wide wordmark fits; it renders 48px tall at its own shape), or the app's icon when
-  none is uploaded.
+- **Logo on the card**: `loginPage.showLogo: true` shows the app's Brand kit logo above
+  the heading (the app's icon until one is uploaded there; a wide wordmark fits, it
+  renders 48px tall at its own shape). It is off by default.
+- **Button colour**: the buttons and links use the theme's primary colour. An "off-brand"
+  button is a theme fix (`editTheme`), not a setting and not a page to build.
 - **Colour scheme**: `loginPage.colorScheme` — `light` (default), `dark`, or `auto` to
   follow the visitor's device. `dark` and `auto` only take effect when the theme has a
   `.dark` palette; an app without one keeps the light page, so add the palette first
@@ -59,9 +60,8 @@ it dark" is not a reason to build a page either. The hosted page inherits the ap
   image, else the theme's primary colour), on the side `loginPage.panelSide` names. A
   request for "a photo beside the form" or "a split sign-in page" is this setting, not a
   built page.
-- **Background image and card logo file**: uploaded by the app builder in More →
-  Users → Sign-in options → Sign-in page. Tell them where; do not build a page to get a
-  photo behind the card.
+- **Background image**: uploaded by the app builder in More → Users → Sign-in options →
+  Sign-in page. Tell them where; do not build a page to get a photo behind the card.
 
 A Sign in link that lands on the upgrade page, the home page or a 404 is a routing
 fault — a link to some other path, or an app-owned splat route that predates the
@@ -70,8 +70,10 @@ exists, and the layer turns every in-app link to it into a full navigation. Fix 
 link or the route table; never build a login page as the repair.
 
 So for a brand request: fix the theme (`editTheme`) and the logo, set `loginPage`,
-then check `/login`. The same wording, logo, background and colour scheme also apply to
-the forgot-password and reset-password screens.
+then check `/login`. Declining to build a page never drops the request: make the setting
+change, or say plainly which setting it is and that nothing was changed. The same
+wording, logo, background and colour scheme also apply to the forgot-password and
+reset-password screens.
 
 An app-authored sign-in page is the exception, built only when the app builder
 explicitly asks for a sign-in page with a different layout. When you build one:

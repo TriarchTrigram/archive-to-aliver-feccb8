@@ -1,6 +1,6 @@
 ---
 name: selling
-description: Let the app's own users sell to and get paid by THEIR customers — one-time card or bank (ACH) payments, with optional extra lines such as a fee, or recurring subscriptions, sold from one product catalog in the app's own database, where each seller is the merchant of record and is paid directly to their own bank account. Use when the app builder wants their app users to charge people, e.g. "let my photographers sell photo packages to parents", "let tutors take payment from students", "add a buy button so sellers get paid", "marketplace where my users sell to their customers", "let coaches sell a monthly membership to their clients", "let my clients pay invoices by bank transfer", "add a 3% card fee at checkout", invoices ("bill my clients", "send an invoice", "a payment link for a client", deposits, installments), entitlement / "has this person paid" checks, a seller dashboard, the card fee and what the seller keeps on each sale, "hold the money until the buyer accepts" / pay on approval / escrow asks, or taking a card in person at a counter. Also covers an app builder billing their own clients from the app (the app builder is then the app's one seller), not only app users selling. DIFFERENT from the `payments` skill — `payments` is the app builder charging their own app users a subscription or a one-time product; `selling` is the app's users charging their own customers, once or every month or year.
+description: Let the app's own users sell to and get paid by THEIR customers — one-time card or bank (ACH) payments, with optional extra lines such as a fee, or recurring subscriptions, sold from one product catalog in the app's own database, where each seller is the merchant of record and is paid directly to their own bank account. Use when the app builder wants their app users to charge people, e.g. "let my photographers sell photo packages to parents", "let tutors take payment from students", "add a buy button so sellers get paid", "marketplace where my users sell to their customers", "let coaches sell a monthly membership to their clients", "let my clients pay invoices by bank transfer", "add a 3% card fee at checkout", "let my sellers offer discount codes", invoices ("bill my clients", "send an invoice", "a payment link for a client", deposits, installments), entitlement / "has this person paid" checks, a seller dashboard, the card fee and what the seller keeps on each sale, "hold the money until the buyer accepts" / pay on approval / escrow asks, or taking a card in person at a counter. Also covers an app builder billing their own clients from the app (the app builder is then the app's one seller), not only app users selling. DIFFERENT from the `payments` skill — `payments` is the app builder charging their own app users a subscription or a one-time product; `selling` is the app's users charging their own customers, once or every month or year.
 allowed-tools: getPaymentStatus updateAppSettings setupPayments getPayoutSetupLink setSubscriptionPrice
 metadata:
   agents: [chat, builder]
@@ -40,6 +40,7 @@ Everything from here to "Seller subscriptions" is about one-time sales unless it
   "app owns its catalog" path, and it is fully supported, not deprecated: the app prices its own items,
   carts or invoices, passes its own `reference`, and gates with `hasPurchased({ reference })` and
   `getPurchases`. A flat product row cannot hold price sheets, carts, tax, shipping or coupons.
+  A seller's discount codes are built as in "Discount codes for sellers".
 - **Never move an existing app onto `seller_products` as a side effect of another task** — not while
   fixing a bug, restyling a page, or adding subscriptions. Only the app builder can ask for that move.
   An update build that touches selling leaves an existing `sellerCheckout` flow and its code as it is.
@@ -130,7 +131,7 @@ Sellers, one-time checkout and purchases:
 | `guestBuyerRef(email)` | The buyer ref a guest is stored under (`email:<normalized email>`). Only needed when you store buyer refs yourself — `hasPurchased`/`getPurchases` build it from `buyerEmail`. |
 | `hasPurchased(request, context, { productId \| reference, buyerEmail? })` | One-line entitlement check → `boolean`. `productId` for a catalog product, `reference` for the app's own item. Resolves the buyer as an explicit `buyerRef` alone, else guest `buyerEmail` and the signed-in session together (true if either owns it); returns `false` for a visitor with none — it never redirects to login. |
 | `getPurchases(request, context, { buyerEmail? })` | The buyer's paid and still-processing purchases → `Purchase[]`, same buyer resolution — everything a guest bought under their email. Each carries `status`: `paid`, `processing` (a bank payment still clearing) or `failed`, and `buyer.customerId` when the checkout saved the buyer's method (null otherwise). |
-| `listSellerSales(request, context, { sellerUserId, cursor?, limit?, includeCard? })` | Everything one seller has been paid, newest first → `{ sales, nextCursor }`. Each sale carries the app's own `reference`, `amountCents` and the real money as Stripe charged it, never an estimate: `stripeFeeCents` (Stripe's processing fee alone; null until the charge settles), `feeCents` (that plus any Stencil commission) and `netCents` (what the seller keeps). Also the order's `status` as stored (`paid`, `refunded`, `dispute_lost`, …), `paymentIntentId` / `chargeId` / `refundId` / `disputeId`, and `card` (brand and last four digits, or bank name and last four; null when unknown). `card` is read live from Stripe per row: pass `includeCard: false` for reports and exports, which skips that read and returns `card: null`. **Server-only** — gate the loader with `requireRole(..., "admin")`, or pass the signed-in seller's own id as `sellerUserId`, and never return it to another app user. See "Fees and net on each sale". |
+| `listSellerSales(request, context, { sellerUserId, cursor?, limit?, includeCard? })` | Everything one seller has been paid, newest first → `{ sales, nextCursor }`. Each sale carries the app's own `reference`, `amountCents` and the real money as Stripe charged it, never an estimate: `stripeFeeCents` (Stripe's processing fee alone; null until the charge settles), `feeCents` (that plus any Stencil commission) and `netCents` (what the seller keeps), all three real only while `netKnown` is true; `stripeFee` is Stripe's fee in the currency Stripe took it in. Also the order's `status` as stored (`paid`, `refunded`, `dispute_lost`, …), `paymentIntentId` / `chargeId` / `refundId` / `disputeId`, and `card` (brand and last four digits, or bank name and last four; null when unknown). `card` is read live from Stripe per row: pass `includeCard: false` for reports and exports, which skips that read and returns `card: null`. **Server-only** — gate the loader with `requireRole(..., "admin")`, or pass the signed-in seller's own id as `sellerUserId`, and never return it to another app user. See "Fees and net on each sale". |
 | `sellerPanelLink(request, context, { panelPath? })` | Throws a redirect that logs the seller straight into their hosted dashboard (one click, no password). `panelPath` is a page inside the dashboard, e.g. `"/?tab=tax"` for a "Sales tax settings" link; never pass the app's own URL — the dashboard is on its own origin and the seller stays there; `returnUrl` is an `onboardSeller` concept only. |
 | `listPanelViewers(request, context)` | The people the signed-in seller shares their money with → `PanelViewer[]` (`id`, `email`, `invitedAt`). See "Sharing with a bookkeeper". |
 | `invitePanelViewer(request, context, { email })` | Emails that person a link to a view-only page of the seller's hosted dashboard (payouts, balance, transactions). → `{ ok: true, viewer }` or `{ ok: false, code, error }`. |
@@ -179,8 +180,13 @@ and never call Stripe or store Stripe ids at checkout.
   `netCents` is `amountCents` minus `feeCents`.** Stencil keeps no commission today, so on current
   sales the two fees are equal. Show `stripeFeeCents` as the card fee; label `feeCents` "Fees", not
   "Stripe fee": an older sale can include a small commission.
-- **A fee Stripe has not reported yet has `stripeFeeCents` null**, with `netCents` equal to the
-  amount, for a short while after the payment. Show that sale as "fee pending", never as free.
+- **`netKnown` says whether those three are real.** While it is false, `stripeFeeCents` is null and
+  `netCents` still has Stripe's fee in it: show that sale as "fee pending", never as free, and
+  leave it out of a net or profit total. It is false for a short while after the payment, and
+  stays false when Stripe took its fee in the seller's payout currency and not the sale's.
+- **`stripeFee` is Stripe's fee in the currency Stripe took it in**: `{ amountCents, currency }`,
+  null until Stripe reports it. When its `currency` differs from the sale's, show it beside the
+  sale with `formatMoney` in its own currency and never subtract it from `amountCents`.
 - **Rows match the app's own order by `reference`** — the id the app passed to `sellerCheckout`, or
   the product id on a catalog sale. Past sales are listed too; page with `nextCursor`.
 - **`status` already covers refunds and lost disputes**, so the app needs no refund record of its
@@ -423,7 +429,8 @@ for (const inst of due) {
   seller onboards, your UI must ask which country their business is in and pass it as
   `onboardSeller(request, context, { country })` (ISO 3166-1 alpha-2, e.g. `"GB"`). Put a country
   select on the `/app/sell` setup page, shown only when `status === "none"`. Tell them plainly it
-  can't be changed and that they'll be paid in USD converted to their local currency. An unsupported
+  can't be changed, and promise no currency there: what they may charge in comes from
+  `getChargeCurrencies` once the account exists. An unsupported
   country throws — catch it and let them pick another (don't leave them on a crashed page). Once the
   account exists, `country` is ignored, so resuming or fixing onboarding needs nothing extra.
 - **A buyer-supplied amount is never charged.** `buyProduct` and `subscribeToProduct` read the price from
@@ -450,7 +457,7 @@ for (const inst of due) {
 - **$5 minimum, dollars or the seller's own currency.** Amounts are in **cents** (`amountCents: 2500` = $25); `createProduct`
   refuses anything under 500 (`below_minimum`), and so does checkout, in every currency. A seller charges in US dollars, or in
   a currency `getChargeCurrencies(context, { sellerUserId })` returns for them: always `"usd"`, plus the currency of their own
-  country for some sellers. Never offer, store or charge a currency that call does not return, never hard-code a list of
+  country for a seller in Canada, the UK, Australia or a euro country. Never offer, store or charge a currency that call does not return, never hard-code a list of
   currencies, and show a currency choice only when it returns more than one; with one entry the app is dollars only and says
   nothing about currency. Store the chosen code on the product or the item (`createProduct({ currency })`, or the app's own
   column), pass that stored code to `sellerCheckout` and `chargeSavedMethod`, never one from the request, and render every
@@ -701,6 +708,61 @@ quote that turns into an invoice, a deposit or a different layout is built the w
   needs this mail. Stencil already emails the payment receipt, so never send one.
 - **Say when it runs.** Paying works in the App preview. The 5-minute settle and the reminders run only
   on the Published app, so say in your report that both start once the app builder publishes.
+
+## Discount codes for sellers
+
+For "let my sellers make coupon codes", "a promo code box at checkout", "20% off for the first 10
+clients". There is no platform coupon for seller sales, so the app owns the codes, and this is the one
+shape to build. It covers one-time sales only.
+
+- **Seller subscriptions cannot take a code.** `subscribeToProduct` charges the product's stored
+  price and has no discount. Say plainly that codes on seller subscriptions are not possible today, and
+  build no workaround: no second cheaper product, no one-time charge standing in for a subscription.
+- **A codes table in the app**: seller id, `code` (stored upper-case and trimmed, unique per seller),
+  `percent_off` or `amount_off_cents` (one of the two; an amount-off code also stores its currency and
+  applies only to items in that currency), optional `max_uses`, optional `ends_at`, optional
+  `once_per_buyer`, and `uses` starting at 0. Only the seller who owns a code lists, edits or ends it,
+  and every write is limited to their seller id.
+- **The checkout action does all of it on the server.** It loads the item by its `reference` and the
+  code by `(the item's seller id, the typed code upper-cased)`, so one seller's code never works on
+  another seller's item. It refuses a code that is unknown, past `ends_at`, at `max_uses`, or already
+  used by this buyer's email when `once_per_buyer` is set, each with one plain sentence on the form and
+  the same sentence for "unknown" and "another seller's". Then it computes the discounted amount from
+  the stored price and the stored code. The form carries the typed code and nothing else: never a
+  price, a percentage or a discounted total (the buyer-supplied-amount rule).
+- **Under $5 after the discount is refused, never sent to checkout.** Compare the discounted
+  `amountCents` with 500 before any call and say so on the form ("This code can't be used here: the
+  total after the discount would be under $5."). So a 100%-off code cannot exist: cap `percent_off`
+  at 99 on the seller's form.
+- **A discounted sale goes through `sellerCheckout`, not `buyProduct`**, which always charges the full
+  stored price. Before the call, store the checkout on the app's own order row: `reference`, buyer
+  email, the signed-in buyer's user id (null for a guest), code id, discount in cents and the total,
+  status `pending`. Pass that total as `amountCents`.
+  A catalog app passes the product's own id as `reference` (plus its seller, currency and name), so
+  `hasPurchased({ productId })` gates as before, and checks the product is active and one-time first.
+- **One pending order row per buyer and `reference`.** Every checkout start replaces that buyer's
+  pending row for the `reference` (the buyer is the user id when there is one, else the email), so a
+  buyer who goes back and starts again with another code, or none, never leaves two rows to claim.
+- **Read the purchase as the buyer it was filed under.** The success page and the settle schedule
+  read `getPurchases`, as in "Invoices". A signed-in buyer's purchase is filed under their user id,
+  not their email, and the schedule has no session: pass `{ buyerRef: <the row's user id> }` when the
+  row has one, else `{ buyerEmail }`. Without it a signed-in buyer who pays and closes the tab stays
+  `pending` and their use is never counted.
+- **Check the paid amount before claiming.** An earlier checkout page can still be paid after the row
+  was replaced. The purchase's `amount` is the row's total, or more where sales tax was added on top.
+  When it is less than the row's total, the buyer paid a different checkout: mark the order paid at the
+  purchase's `amount`, "paid amount differs" for the seller, and count no use.
+- **A use is counted once, after the payment is confirmed.** When the amount matches, claim the order
+  `pending` → `paid` first. Only on a returned row, add the use with one conditional write that
+  re-checks the limit: `UPDATE … SET uses = uses + 1 WHERE id = ? AND (max_uses IS NULL OR uses <
+  max_uses) RETURNING`, or `claim` with the `uses` you read in its `where`. Never read `uses`, compare
+  in code and then write. Never count when checkout starts or because the success URL opened.
+- **When that write returns no row**, another buyer took the last use while this one was paying. The
+  sale stands at what was paid: never charge the difference and never cancel the order. Mark the order
+  "over the code's limit" so the seller sees it.
+- **The seller's Codes page** shows each code with `uses` of `max_uses` and its end date. The order,
+  the receipt page and the seller's order list show the code and the discount stored on the order,
+  never a re-computed one.
 
 ## After building — tell the app builder how to test
 

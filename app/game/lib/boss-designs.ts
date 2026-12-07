@@ -4,6 +4,7 @@ import { drawCelestial } from "./celestial-designs";
 import { drawAegis } from "./aegis";
 import { drawDreamweaver } from "./dreamweaver";
 import { drawDeceitEmperor } from "./deceit-emperor";
+import { drawLucky } from "./lucky";
 import { drawPrimary } from "./primary";
 import type { BossDesign } from "./fighters";
 import { NIHIL_INK, NIHIL_LIGHT } from "./nihil";
@@ -511,6 +512,7 @@ export function drawBossDesign(
   // Astra is drawn whole by her look (astra-look.ts): crown, cosmic half and the weapon of her mode
   if (design === "astra") return;
   if (design === "deceit") return drawDeceitEmperor(ctx, layer, p, s, face, t, alive, phase);
+  if (design === "lucky") return drawLucky(ctx, layer, p, s, face, t, alive, phase);
   if (design === "primary") return drawPrimary(ctx, layer, p, s, face, t, alive, phase);
   if (design === "vespera" || design === "palimpsest" || design === "thalune" || design === "meridion") return drawCelestial(ctx, design, layer, p, s, face, t, alive);
   // Zenith and Aeon fused wear Aeon's body of white fire; zenaeon-look.ts dresses it in Zenith's crown and gauntlets

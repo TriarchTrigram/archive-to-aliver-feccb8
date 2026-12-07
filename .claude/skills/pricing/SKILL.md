@@ -481,6 +481,10 @@ function PricingFreemiumToggle({ tokens = {} }) {
     ...tokens,
   };
   const [annual, setAnnual] = React.useState(false);
+  // The app's own currency: the `currency` its plans carry.
+  const currency = 'USD';
+  const price = (amount) =>
+    new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
   const plans = [
     {
       name: 'Free',
@@ -631,7 +635,7 @@ function PricingFreemiumToggle({ tokens = {} }) {
                   letterSpacing: -1,
                 }}
               >
-                {annual ? `$${plan.annual}` : plan.monthly === 0 ? 'Free' : `$${plan.monthly}`}
+                {annual ? price(plan.annual) : plan.monthly === 0 ? 'Free' : price(plan.monthly)}
               </span>
               {plan.monthly > 0 && (
                 <span

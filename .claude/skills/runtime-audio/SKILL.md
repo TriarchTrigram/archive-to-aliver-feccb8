@@ -1,7 +1,7 @@
 ---
 name: runtime-audio
-description: Making sound AT RUNTIME — text to speech (read aloud, a spoken reply from a coach or assistant, an audio version of a post or lesson, a voiced greeting), music (a jingle, a theme, a backing track from a description) and sound effects (a game sound, a notification chime, an ambience). Uses createAudio from ~stencil/audio (keyless, server-side, mp3 out). Load whenever the brief asks the app to speak, narrate, read something out, compose music or make a sound, and whenever an app builder asks whether text to speech is available or asks for an outside audio service by name. NOT for speech to text (the ai-sdk and voice-input skills) and NOT for mixing or converting audio the app already stores (the media-processing skill).
-allowed-tools: createEntity
+description: Making sound AT RUNTIME — text to speech (read aloud, a spoken reply from a coach or assistant, an audio version of a post or lesson, a voiced greeting), music (a jingle, a theme, a backing track from a description) and sound effects (a game sound, a notification chime, an ambience). Uses createAudio from ~stencil/audio (keyless, server-side, mp3 out). Load whenever the brief asks the app to speak, narrate, read something out, compose music or make a sound, whenever an app builder asks whether text to speech is available or asks for an outside audio service by name, and whenever they ask for their own voice in their app ("read this in my voice", "use my voice", a cloned or custom voice, a voice cloning service by name) or ask to change how their own voice speaks (its tone, pace or style). NOT for speech to text (the ai-sdk and voice-input skills) and NOT for mixing or converting audio the app already stores (the media-processing skill).
+allowed-tools: createEntity openYourVoice showPlanAndCredits
 metadata:
   agents: [chat, builder]
 ---
@@ -32,9 +32,11 @@ underneath. Model ids stay in code.
 | A game sound, a chime, a whoosh, rain, a crowd | `soundEffect` |
 | A sound described in words (a mechanical key, a door, rain), even a short UI sound | `soundEffect`, generated once and stored |
 | Letting the app builder or an app user pick a voice | `voices` |
+| The app speaking in the app builder's own voice | `voices`, then `speak` — see "The app builder's own voice" |
 
-Not here: realtime or streaming speech, a conversation spoken live, cloning a person's
-voice, changing one voice into another. Say plainly that those are not available.
+Not here: realtime or streaming speech, a conversation spoken live, cloning anyone's voice
+but the app builder's own, a professional (studio-grade) clone, changing one voice into
+another. Say plainly that those are not available.
 
 **Synthesize or generate?** A sound the app builder described ("a heavy mechanical
 keyboard click", "a creaky door") is generated with `soundEffect`: never synthesize it in
@@ -73,7 +75,8 @@ known-length byte stream, `audio/mpeg`, and its length in seconds. `speak` with
 - **`soundEffect`** — `text` is a short description of the sound; `seconds` is optional,
   0.5 to 30.
 - **`voices`** — up to 40 voices, each `{ id, name, description, labels, previewUrl }`.
-  `labels` say what it sounds like (gender, age, accent, use case).
+  `labels` say what it sounds like (gender, age, accent, use case). The workspace's own
+  voice, when it has one it can use, comes first with `labels.source === "workspace"`.
 - **`feature`** — a short label ("lesson-read-aloud") shown on the app's Usage page.
 
 ## Store in R2, keep the key in D1
@@ -153,7 +156,8 @@ function playClick() {
 
 ## Cast a voice
 
-Pick the voice once and keep its id; never call `voices()` on every request.
+Pick the voice once and keep its id; never call `voices()` on every request. (The app
+builder's own voice is the exception: see the next section.)
 
 - When the app builder describes the voice ("a warm British woman"), call `voices` with
   `gender`, `accent`, `language` or `search` in a loader or a one-off action, choose the
@@ -161,6 +165,65 @@ Pick the voice once and keep its id; never call `voices()` on every request.
   a settings row. Tell the app builder which voice you picked by name.
 - When app users choose their own voice, list `voices()` on a settings screen, play each
   `previewUrl` in an `<audio>` element, and store the chosen id on the app user's row.
+
+## The app builder's own voice
+
+An app builder can create **one voice of their own per workspace**, from one to two
+minutes of recordings of themselves speaking, on the **Your voice** page. It needs the
+Team plan. Every app in that workspace can then speak in it. Only the app builder
+creates, changes or deletes the voice, on that page: neither agent does, and no tool can.
+
+**In chat (the Chat Agent and Coach).** On every ask for their own voice, a cloned or
+custom voice, or a voice cloning service by name, call `openYourVoice`. It puts a
+**Create your voice** button in the chat (**Manage your voice** when one exists) that
+opens the page; never describe a menu path in its place, and never ask them to send
+recordings to you or to Stencil. Its result says what is true for this workspace:
+
+- `needsTeamPlan: true` — say that a voice of their own needs the Team plan, and call
+  `showPlanAndCredits`. A voice made earlier is kept, not deleted, and comes back when
+  the workspace is on the Team plan; until then apps speak in a standard voice.
+- `full: true` — no new voice can be created right now and no button is shown: say so in
+  the result's words, and do not send them to the page. A voice that exists is not affected.
+- `hasVoice: false` — they create it on the page first, then ask for the app to speak in
+  it. Clips made before the voice exists are in a standard voice and stay that way.
+- `hasVoice: true` — the app can speak in it: hand the change to the Builder Agent like
+  any other.
+
+The voice belongs to the workspace, not to an app: an app moved to another workspace no
+longer speaks in it. Cloning somebody else's voice is not available, whoever they are.
+
+**How the voice speaks: its tone, pace and style.** The app builder tunes these on the
+Your voice page, with three controls beside the test box (Pace, Steadiness, Character),
+and hears a test sentence before saving. What they save applies to every clip any app in
+the workspace makes from then on. Neither agent can change these settings, and a build
+cannot: no tool reads or writes them, and `speak` takes no setting for them. When an app
+builder asks for a different tone, pace or delivery of their own voice ("slower", "more
+like a teacher", "less flat"), the Chat Agent or Coach calls `openYourVoice`, says the page is
+where that is adjusted, and starts no build for it. Never report such a change as made.
+
+- A clip an app already stored keeps the delivery it was made with. If the app builder
+  wants stored clips redone after changing the settings, that is a normal build request
+  ("record the clips again").
+- Not available: delivery cues written into the text (a bracketed "[whispers]", a pause
+  mark), and settings an app chooses for one clip. Do not build either.
+
+**In a build (the Builder Agent).** Never write a voice id for this voice into code, a
+settings row or a secret: the id changes when the app builder makes the voice again, and
+it is refused when the voice is deleted or the workspace leaves the Team plan. Find it
+when a clip is made. `voices()` lists the workspace's own voice first, marked
+`labels.source === "workspace"`, and leaves it out when there is none to use. With no
+such entry, speak in the voice the app would otherwise use, so the feature keeps working:
+
+```ts
+const audio = createAudio(env);
+const own = (await audio.voices()).find((v) => v.labels.source === "workspace");
+// `fallbackVoice` is the app's standard voice id, or undefined for the platform default.
+const { body, contentType, seconds } = await audio.speak({ text, voice: own?.id ?? fallbackVoice, feature: "lesson-read-aloud" });
+```
+
+This is the one place `voices()` runs on each generation; clips are still made once and
+stored, so that is once per clip. A clip already stored keeps the voice it was made in. Do
+not show the app builder's own voice in a picker for app users unless the brief asks for it.
 
 ## Read-along with timestamps
 

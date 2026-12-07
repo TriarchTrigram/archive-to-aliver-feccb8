@@ -1,7 +1,7 @@
 ---
 name: payments
 description: Subscriptions and one-time products — the app builder charging app users. Covers plans and pricing, payouts, discount codes (coupons / promo codes), receipts, and status via the payment tools (conversation), plus gating, upgrade pages, and checkout/billing-portal via `~stencil/payments/*` (app code). Load before touching that code or the `subscription` table — and before answering ANY question about what payments can do ("can app users enter a discount code?", "can I give someone 20% off?", "do subscribers get receipts?"): these capabilities live in the platform, so the app's own source won't show them. Also load for fixes — a subscribe button doing nothing, `/upgrade` redirect or 404, a paywall, an app user stuck on the upgrade page or a Log in link that lands on it, a plan not registering after checkout, `requireSubscription`, billing-portal issues, or letting someone in without paying (free/beta/comp). Load too for changing one app user's discount: ending, improving or giving one, and for what one app user really paid and which code they used — "what did this person pay?", "why is my purchase log showing $27 when they paid $7", an affiliate commission or ad conversion value built from the plan price, or correcting one. Load it too for earnings, Stripe fees, net, payouts and tax documents — where those figures live and what an app can show — and for taking a card in person. Load it as well when something for sale has a limited number (event seats, tickets, stock, spots, "sold out") or a membership is capped at a number of people. NOT for app users charging their own end users — see `selling`.
-allowed-tools: getPaymentStatus updateAppSettings setupPayments getPayoutSetupLink setSubscriptionPrice removeSubscription setOneTimePrice removeOneTimePrice setFreeTrial createCoupon listCoupons removeCoupon getSubscriberBilling getAuthConfig configureAuth setSubscriptionSettings
+allowed-tools: getPaymentStatus updateAppSettings setupPayments getPayoutSetupLink setSubscriptionPrice removeSubscription setOneTimePrice removeOneTimePrice setFreeTrial createCoupon listCoupons removeCoupon getSubscriberBilling getAuthConfig configureAuth setSubscriptionSettings changeAppCurrency
 metadata:
   agents: [chat, builder]
 ---
@@ -214,6 +214,7 @@ When the app builder says they've finished but `getPaymentStatus` is still not r
 
 ## Pricing
 
+- **An app has one currency.** Every plan, one-time product and amount-off discount code of an app is in the same currency: US dollars, or the currency of the app builder's payout account country when that is Canada (CAD), the UK (GBP), Australia (AUD) or a euro country (EUR). The first plan, product or code sets it, through the optional `currency` input of `setSubscriptionPrice` and `setOneTimePrice` or the Currency row on the payments settings page. It can change until the app's first subscription or paid sale, never after: the app builder changes it on that Currency row or in chat (`changeAppCurrency`), every plan, product and code moves at once with its number unchanged, and the app is published afterwards so its pricing shows the new currency. Pass `currency` only when the app builder asks for it and the app has none yet; the payments service refuses a currency the app may not use. Every plan and product in `~/generated/tiers` carries its `currency`. Print every price with `formatMoney(priceCents / 100, plan.currency)` from `~stencil/time`, never a typed `$`; a pricing or upgrade scaffold that types a `$` gets the same call when you copy it.
 - Minimum $0.50 per price (monthly or yearly). The one exception is a plan the app builder sets to **$0 on the payments settings page**: it is **assigned, never sold** — the builder gives it to people from Users → Add person, checkout refuses it, and it takes no yearly price and no trial. In app code it arrives in `tiers` with `priceCents: 0`, so leave it off the pricing and upgrade pages (filter on `priceCents !== 0`).
 - Specify `priceCents` for a monthly price (e.g. $9.99/mo = `priceCents: 999`). A plan needs at least one price: pass a monthly price, a yearly price, or both. For a **yearly-only** plan omit `priceCents` and set only `yearlyPriceCents`.
 - Set `position` when you want a specific plan order — lower numbers sit lower in the hierarchy. If you leave it out, new plans append to the end.
@@ -424,12 +425,12 @@ Both count as active for gating, and both change what you display. Never collaps
 
 ```tsx
 import { tiers } from "~/generated/tiers";
-import { formatDateInZone } from "~stencil/time";
+import { formatDateInZone, formatMoney } from "~stencil/time";
 import { useViewerTimeZone } from "~stencil/react-router/root";
 
 const timeZone = useViewerTimeZone();
 const plan = Object.values(tiers).find((t) => t.id === sub?.tierId);
-const price = plan ? `$${(plan.priceCents / 100).toFixed(0)}` : "";
+const price = plan ? formatMoney(plan.priceCents / 100, plan.currency) : "";
 const periodEnd = sub ? formatDateInZone(new Date(sub.currentPeriodEnd), timeZone) : "";
 // `free` comes from the loader: isComplimentary(sub). An open-ended grant has currentPeriodEnd far in the future.
 const openEnded = sub ? new Date(sub.currentPeriodEnd).getFullYear() >= 2099 : false;
@@ -828,9 +829,10 @@ Use `tier` directly from `~/generated/tiers`:
 
 ```tsx
 import { tier } from "~/generated/tiers";
+import { formatMoney } from "~stencil/time";
 
 // Price display
-const price = tier ? `$${(tier.priceCents / 100).toFixed(0)} / ${tier.interval}` : null;
+const price = tier ? `${formatMoney(tier.priceCents / 100, tier.currency)} / ${tier.interval}` : null;
 
 // Benefits list
 {tier?.benefits.map((b) => <li key={b}>{b}</li>)}
@@ -1068,7 +1070,7 @@ Everything the platform charges is already safe to repeat: `checkout`, `buy` and
 - **Count a coupon where it is checked.** Either reserve the use when the checkout opens and release it when the checkout is abandoned, or check and count in one claim at confirmation. A limit checked at open and counted after payment lets every open checkout pass. For codes on the app's own plans and products use `createCoupon` — Stripe counts those.
 - **A hold is not a booking.** A held slot is confirmed only by a claim that re-checks it is still held by this buyer; a hold placed before the card page can lapse while they pay.
 - **An approval that pays is a claim, not a status write.** Approve, accept, mark complete, mark shipped — when the transition creates a payout, an invoice or a ledger row, the transition itself is the claim (`claim(jobId, { status: "approved" }, { where: { status: "awaiting_review" } })`) and the dependent row is created only on a returned row. Two submits of one approval otherwise pay the contractor twice.
-- **A free allowance is a balance.** "Three free prompts, then subscribe" is counted with the same claim as a coupon use — count under the value you read, before the paid call runs, never after. Counted after, parallel requests all pass and every one lands on the app builder's AI bill.
+- **A free allowance is a balance.** "Three free prompts, then subscribe" is counted with the same claim as a coupon use — count under the value you read, before the AI call runs, never after. Counted after, parallel requests all pass and the app user gets free prompts without end. The limit is a product rule the app builder set, not money on their bill: Stencil pays for the AI inside apps today.
 
 ## 13. A limited number for sale
 

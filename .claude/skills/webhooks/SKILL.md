@@ -1,6 +1,6 @@
 ---
 name: webhooks
-description: Receiving deliveries an outside service pushes to the app — "when someone submits my Framer form", "when Mux finishes a recording", "when Stripe charges", "when my mailing list unsubscribes someone", "when PayPal pays out", "a webhook from X", "an endpoint for Y to post to", "verify the signature". Use whenever the app needs an address another service POSTs to. Covers the one platform verifier (webhookAction from ~stencil/webhooks), the signature description per sender, naming and typing the secret, and what to tell the app builder.
+description: Receiving deliveries an outside service pushes to the app — "when someone submits my Framer form", "when Mux finishes a recording", "when Stripe charges", "when my mailing list unsubscribes someone", "when PayPal pays out", "a webhook from X", "an endpoint for Y to post to", "verify the signature", "a Slack bot that answers /cookie", "react when someone posts in Slack". Use whenever the app needs an address another service POSTs to, and also for a question with nothing to build about what reaches the app from Slack — "can my app read Slack messages", "can it answer a slash command", "can it react to Slack events" — which this skill answers with the Slack-app route. Covers the one platform verifier (webhookAction from ~stencil/webhooks), the signature description per sender, Slack slash commands and events, naming and typing the secret, and what to tell the app builder.
 metadata:
   agents: [chat, builder]
 ---
@@ -94,6 +94,7 @@ than `{ ok: true }`, call `verifyWebhook(request, signature)` yourself: it retur
 | Stripe (the app builder's own account, not Stencil payments) | `{ header: "stripe-signature", pairs: {}, timestamp: {} }` — signs `${t}.${body}`, header `t=…,v1=…` |
 | Mux | `{ header: "mux-signature", pairs: {}, timestamp: {} }` — same shape as Stripe |
 | Stencil Events (this or another Stencil app's events, as a destination) | `{ ...STENCIL_EVENT_SIGNATURE }` from `~stencil/webhooks` |
+| Slack (slash commands and events) | in "Slack slash commands and events" below |
 | Framer forms | as in the route above: `prefix: "sha256="`, signed payload is body + submission id |
 | Cal.com, Calendly, Acuity Scheduling | in the `booking-imports` skill, with each tool's events and booking ids |
 
@@ -184,6 +185,92 @@ before the body is read, and the body is not trusted until the signature has bee
 An unknown record returns `secret: undefined`, which the verifier rejects as
 `missing_secret`. The address in the sender's settings includes the record's id.
 
+## Slack slash commands and events
+
+The built-in Slack connection (the `member-connections` skill) posts to Slack and receives
+nothing. A bot that answers a slash command or reacts to what happens in Slack runs on a
+Slack app the app builder creates at api.slack.com/apps, and Slack POSTs to routes in this
+app. One description verifies both kinds of request; keep it in `app/lib/slack.server.ts`:
+
+```ts
+import type { WebhookSignature } from "~stencil/webhooks";
+import { secret } from "~stencil/secrets";
+
+export const slackSignature = (env: Env): WebhookSignature => ({
+  secret: secret(env, "SLACK_SIGNING_SECRET"),
+  header: "X-Slack-Signature",
+  prefix: "v0=",
+  timestamp: { header: "X-Slack-Request-Timestamp" },
+  signedPayload: ({ body, timestamp }) => `v0:${timestamp}:${body}`,
+});
+```
+
+The secret is the Slack app's **Signing Secret** (Basic Information → App Credentials), not
+its client secret or a token. Slack needs a custom reply, and a slash command is not JSON,
+so both routes call `verifyWebhook` rather than `webhookAction`:
+
+```ts
+// app/routes/api.slack.commands.tsx — register at "api/slack/commands" in app/routes.ts
+import type { ActionFunctionArgs } from "react-router";
+import { verifyWebhook } from "~stencil/webhooks";
+import { slackSignature } from "~/lib/slack.server";
+
+export async function action({ request, context }: ActionFunctionArgs) {
+  const env = context.cloudflare.env;
+  const verified = await verifyWebhook(request, slackSignature(env));
+  if (!verified.ok) return verified.response;
+
+  const form = new URLSearchParams(verified.rawBody); // command, text, user_id, team_id, response_url
+  const responseUrl = form.get("response_url")!;
+  context.cloudflare.ctx.waitUntil(
+    answerCommand(env, form)
+      .then((text) => fetch(responseUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ response_type: "ephemeral", text }),
+      }))
+      .catch((err) => console.error(`[slack] ${form.get("command")} failed for team ${form.get("team_id")}:`, err)),
+  );
+  return Response.json({ response_type: "ephemeral", text: "Working on it…" });
+}
+```
+
+- **Reply within 3 seconds**, or Slack shows the person an error (a command) or sends the
+  event again. When the answer is a quick read, return it directly as
+  `{ response_type, text }`. Otherwise acknowledge first and finish in `waitUntil`, as
+  above: a command's `response_url` takes the real answer for 30 minutes. `waitUntil`
+  itself gets about 30 seconds (the `instant-actions` skill).
+- **Events** arrive as JSON on their own route (`api/slack/events`): after
+  `verifyWebhook`, `JSON.parse(verified.rawBody)`. When `type` is `url_verification`,
+  return `Response.json({ challenge: body.challenge })` — Slack sends it once, when the
+  address is saved. Otherwise `type` is `event_callback` and the event is in `body.event`.
+- **Handle each event once.** Slack resends an event it got no 200 for in time, with an
+  `X-Slack-Retry-Num` header and the same `event_id`. Insert `body.event_id` into a table
+  with `onConflictDoNothing` before the work; when the row was already there, return 200
+  and do nothing.
+- **`tokens_revoked` and `app_uninstalled`** mean the workspace removed the bot. Subscribe
+  to both, record on the app's own settings that Slack is disconnected, stop calling
+  Slack, and show it on the page the app builder manages the bot from.
+- **A bot that also speaks unprompted** (a scheduled recap, a direct message) calls Slack
+  with the Slack app's Bot User OAuth Token, read with `secret(env, "SLACK_BOT_TOKEN")`.
+  Replies to a command need no token.
+
+Two limits, stated to the app builder before the build, not after:
+
+- **Slack points at the Published app.** A slash command and the event feed each take one
+  Request URL. The App preview's address receives too, so it can serve a test before the
+  first publish, but it is the app's private share address: anyone who manages the Slack
+  app can open the App preview from it. Switch Slack to the Published app's address once
+  it is published.
+- **It serves one Slack workspace**, the one the app builder installs their Slack app in.
+  A bot that other teams add to their own Slack is not something Stencil offers today;
+  say so, and never build an install flow that stores other teams' tokens.
+
+Besides the four points below, tell the app builder to create the Slack app, add the slash
+command with its Request URL (and the Event Subscriptions Request URL when it listens to
+events), install it to their workspace, and save the Signing Secret as
+`SLACK_SIGNING_SECRET`.
+
 ## What to tell the app builder
 
 1. **The full address** of the route on their Published app and App preview — the sender's
@@ -211,3 +298,8 @@ with `generate: true` so they mint it, copy it to the sender, and save. After th
 relay the four points above in the app builder's words. Once their save message arrives,
 never tell them to copy the saved value anywhere — it cannot be shown again. If they still
 need it on the sender's side, offer a fresh one: Replace value, generate, copy, save, paste.
+
+Asked whether the app can read Slack messages, answer slash commands or react to Slack
+events through the Slack connection: no. That connection only posts. Offer the route in
+"Slack slash commands and events" — their own Slack app and its Signing Secret, one
+workspace, pointed at the Published app — and never say Slack needs no setup for it.

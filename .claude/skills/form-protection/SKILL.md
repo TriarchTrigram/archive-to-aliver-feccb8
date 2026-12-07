@@ -140,7 +140,9 @@ the constants to undo it. The values sit in the platform table
 - `list` reads every limit: its `name`, the `max` and `windowSeconds` in force, the app's
   own `appMax` and `appWindowSeconds`, and whether it is `closed`. Call it first; every
   other action takes its `name`. An empty list means no form has been used yet, not that
-  the app has no protection.
+  the app has no protection. It also returns `refusals`: the posts each form or route
+  turned away on the Published app over `range` (`24h`, `7d`, `30d` or `90d`; default
+  `7d`), most first, under the same `name`, with a count per reason.
 - `change` sets `max` (1 to 100,000) and `windowSeconds` (1 minute to 30 days) together.
 - `reset` returns a limit to the numbers in code.
 - `close` turns every visitor away; `open` lets them in again.
@@ -230,7 +232,8 @@ route name and per reason, in the platform table `stencil_form_guard_refusal` (`
 `name`, `reason`, `refusals`). It keeps 90 days and holds numbers only: no visitor, no
 address, nothing that was posted. When the app builder asks whether the spam protection
 is working, how much spam was blocked, or whether real people are being turned away,
-read it with one `SELECT` (`queryDatabase` in chat, `dbExecute` in a build):
+call `managePublicLimits` `list` with the `range` in chat. In a build, read it with one
+`SELECT` through `dbExecute`:
 
 ```sql
 SELECT name, reason, SUM(refusals) AS refusals

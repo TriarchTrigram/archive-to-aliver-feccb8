@@ -1,9 +1,9 @@
 ---
 name: stock-photos
-description: When a real photograph beats a generated image and how to find, place and credit one with `searchStockPhotos` and `placeStockPhoto` (Unsplash; Stencil's photo library first for sample data). Load before filling any photo slot — people, places, food, products in use, nature.
+description: When a real photograph beats a generated image and how to find, place and credit one with `searchStockPhotos` and `placeStockPhoto` (Unsplash; Stencil's photo library first for sample data). Load before filling any photo slot — people, places, food, products in use, nature — and when an app builder asks about a photo credit ("can I edit the photo credit", "reword the Unsplash credit", "remove the photographer's name").
 allowed-tools: searchStockPhotos placeStockPhoto
 metadata:
-  agents: [builder]
+  agents: [chat, builder]
 ---
 
 # Stock photos
@@ -78,6 +78,21 @@ import { UnsplashPhoto, UnsplashCredits } from "~stencil/ui/photo/unsplash";
 ```tsx
 <UnsplashCredits className="mt-6" />
 ```
+
+**Editing the credit wording.** The footer line reads "Photos from Unsplash by <names>." and is not a string, so the text tool does not edit it. When an app builder wants to word a credit themselves ("Lake photo: …"), wire a label, which is the only editable part. The label is a `strings.json` key: add the key with their wording, then pass it per photo as `creditLabel`, or once for every photo on the line as `label`:
+
+```tsx
+<UnsplashPhoto {...PHOTOS.lake} ratio="16/9" creditLabel="credits.lake" />   // strings.json: "credits": { "lake": "Lake photo:" }
+<UnsplashCredits label="credits.photo" />                                    // photos with no creditLabel of their own
+```
+
+A labelled photo is credited as "Lake photo: <photographer> on Unsplash." The label text is theirs to edit, in the text tool or by asking. The photographer's name, the word "Unsplash" and both links always come from the placed photo's `credit`:
+
+- Never replace `<UnsplashCredits>` or a photo's credit with plain text or a `<Text>` of your own, and never remove the links: a name without its links is not a credit Unsplash accepts.
+- Never put the photographer's name or "Unsplash" in a string, and never pass a name in: the label holds the wording before the name and nothing else.
+- Asked "can I edit the photo credit?", the answer is yes, the wording in front of it, not the photographer's name or the links. Asked to change the name or drop the links, say that Unsplash's terms fix those, and offer the label.
+
+With no label wired the line reads as it always has; add one only when asked.
 
 Every displayed photo is credited both ways. The design rule that never hides a control behind hover does not apply here: the credit is not a control, and the footer line is its always-visible form, so do not switch a photo to `caption="always"` to satisfy that rule. Placing `<UnsplashCredits>` yourself is for layout only: it puts the line where the page wants it. Attribution never depends on it, and never hide the line (`hidden`, `sr-only`, `aria-hidden`, a collapsed wrapper): the platform then draws its own at the end of the page. Pass `credits={[…]}` only to name a set of your own.
 

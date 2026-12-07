@@ -1,5 +1,15 @@
 import { BACKEND_BASE, createBackendFetch, withFeature } from "./backend";
 
+/** How the voice delivers the words. Stay near the defaults: the extremes sound artificial. */
+export interface SpeechSettings {
+  /** How fast it speaks, 0.7 (slower) to 1.2 (faster). 1 is the voice's normal pace. */
+  pace?: number;
+  /** How even the delivery is, 0 (more expressive) to 1 (more even). 0.5 is the usual middle. */
+  steadiness?: number;
+  /** How much of the voice's own style is played up, 0 (none) to 1 (most). 0 is the usual value. */
+  character?: number;
+}
+
 export interface SpeakParams {
   /** What to say. Required; up to 5,000 characters a call. */
   text: string;
@@ -12,6 +22,8 @@ export interface SpeakParams {
   model?: string;
   /** Also return when each word starts and ends, for text that follows the voice. */
   timestamps?: boolean;
+  /** Pace and tone for this clip. A setting left out keeps the value saved on the voice. */
+  settings?: SpeechSettings;
   /** The in-app feature this call belongs to, shown on the app's Usage page. */
   feature?: string;
 }

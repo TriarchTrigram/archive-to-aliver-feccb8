@@ -69,6 +69,21 @@ the save, and unsealed only where the server calls the service. Never store them
 as received, and never wrap them in an encryption module of the app's own keyed
 from another secret: rotating that secret silently breaks every stored link.
 
+## The Slack connection posts; it receives nothing
+
+No slash command, message or event from Slack reaches the app through the Slack
+connection. It posts to Slack and reads channels, and that is all.
+
+The route that does work is the app builder's own Slack app, which POSTs to a
+verified route in this app: the `webhooks` skill, "Slack slash commands and
+events". **Every answer that says the connection cannot receive names that route
+in the same reply** — "the connection only posts, so a bot that answers `/cookie`
+or reacts to messages runs on a Slack app you create, and I can build that" —
+whether they asked about reading messages, answering a command, reacting to an
+event, or a Slack bot in general. Saying only no, or offering posting instead,
+leaves the app builder believing Stencil cannot do it. Never tell them Slack
+needs no setup when the brief is a bot that listens.
+
 ## You are not wrong that you cannot hand-roll this
 
 If you have refused a brief like this before, your reasoning was correct: the

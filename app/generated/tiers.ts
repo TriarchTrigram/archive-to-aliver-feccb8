@@ -5,6 +5,7 @@ export type Tier = {
   description: string;
   priceCents: number | null;
   yearlyPriceCents: number | null;
+  currency: string;
   interval: string;
   benefits: readonly string[];
 };
@@ -14,7 +15,7 @@ const tierMap: Record<string, Tier> = {};
 // A plan deleted after this app's code was written must not crash the bundle at
 // import: a missing key reads as an inert stub (its empty id matches no
 // subscription) instead of undefined.
-const missingTier: Tier = { id: "", name: "", description: "", priceCents: null, yearlyPriceCents: null, interval: "month", benefits: [] };
+const missingTier: Tier = { id: "", name: "", description: "", priceCents: null, yearlyPriceCents: null, currency: "usd", interval: "month", benefits: [] };
 
 export const tiers: typeof tierMap = new Proxy(tierMap, {
   get: (t, k) => (typeof k === "string" && !(k in t) ? missingTier : Reflect.get(t, k)),
@@ -40,10 +41,10 @@ export const unlistedTiers: typeof unlistedTierMap = new Proxy(unlistedTierMap, 
 });
 
 // One-time products — bought once with `buy`, gated with `requirePurchase`.
-export type Product = { id: string; name: string; priceCents: number | null };
+export type Product = { id: string; name: string; priceCents: number | null; currency: string };
 const productMap: Record<string, Product> = {};
 
-const missingProduct: Product = { id: "", name: "", priceCents: null };
+const missingProduct: Product = { id: "", name: "", priceCents: null, currency: "usd" };
 
 export const products: typeof productMap = new Proxy(productMap, {
   get: (p, k) => (typeof k === "string" && !(k in p) ? missingProduct : Reflect.get(p, k)),
